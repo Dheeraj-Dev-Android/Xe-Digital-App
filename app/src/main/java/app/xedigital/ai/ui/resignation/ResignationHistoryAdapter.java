@@ -107,6 +107,7 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             case "REJECTED":
             case "CANCELLED":
             case "REVOKED":
+            case "WITHDRAWN":
                 badgeColorRes = R.color.status_rejected;
                 break;
             case "PENDING":
