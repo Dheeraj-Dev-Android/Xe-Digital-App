@@ -191,4 +191,14 @@
             app:destination="@id/nav_admin_dashboard" />
     </fragment>
 
+    <fragment
+        android:id="@+id/nav_employee_resignation_exit"
+        android:name="app.xedigital.ai.admin.adminUI.employeeResignation.EmployeeResignationExitFragment"
+        android:label="Employee Resignation Exit"
+        tools:layout="@layout/fragment_employee_resignation_exit">
+        <action
+            android:id="@+id/action_nav_employee_resignation_exit_to_nav_admin_dashboard"
+            app:destination="@id/nav_admin_dashboard" />
+    </fragment>
+
 </navigation>

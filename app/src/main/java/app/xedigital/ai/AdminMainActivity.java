@@ -61,7 +61,8 @@ public class AdminMainActivity extends SecureBaseActivity {
                 R.id.nav_employees,
                 R.id.nav_partners,
                 R.id.nav_allUsers,
-                R.id.nav_employee_onboard_details
+                R.id.nav_employee_onboard_details,
+                R.id.nav_employee_resignation_exit
         });
         put(R.id.nav_workforce_menu, new int[]{
                 R.id.nav_employee_attendance,
@@ -186,7 +187,8 @@ public class AdminMainActivity extends SecureBaseActivity {
                 R.id.nav_visitor_categories,
                 R.id.nav_leave_config,
                 R.id.nav_notification,
-                R.id.nav_employee_onboard_details
+                R.id.nav_employee_onboard_details,
+                R.id.nav_employee_resignation_exit
 //                R.id.nav_visitorCheckInFragment
         ).setOpenableLayout(drawer).build();
 

@@ -10,6 +10,9 @@ public class ResignationWithdrawRequest {
     @SerializedName("revocationReason")
     private String revocationReason;
 
+    @SerializedName("finalLastDay")
+    private String finalLastDay;
+
     public String getAction() {
         return action;
     }
@@ -24,5 +27,8 @@ public class ResignationWithdrawRequest {
 
     public void setRevocationReason(String revocationReason) {
         this.revocationReason = revocationReason;
+    }
+
+    public void setFinalLastDay(String finalLastDay) {
     }
 }

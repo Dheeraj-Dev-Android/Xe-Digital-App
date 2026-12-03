@@ -26,6 +26,10 @@
             android:title="Employee Onboard Details"
             android:visible="false" />
         <item
+            android:id="@+id/nav_employee_resignation_exit"
+            android:title="Employee Resignation Exit"
+            android:visible="false" />
+        <item
             android:id="@+id/nav_partners"
             android:title="Partners"
             android:visible="false" />

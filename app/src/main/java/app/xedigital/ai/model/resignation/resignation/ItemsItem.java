@@ -6,143 +6,150 @@ import java.util.List;
 
 public class ItemsItem {
 
-    @SerializedName("employeeName")
-    private String employeeName;
+	@SerializedName("employeeName")
+	private String employeeName;
 
-    @SerializedName("reason")
-    private String reason;
+	@SerializedName("reason")
+	private String reason;
 
-    @SerializedName("manager")
-    private String manager;
+	@SerializedName("manager")
+	private String manager;
 
-    @SerializedName("canDecide")
-    private boolean canDecide;
+	@SerializedName("canDecide")
+	private boolean canDecide;
 
-    @SerializedName("noticePeriodTiming")
-    private String noticePeriodTiming;
+	@SerializedName("noticePeriodTiming")
+	private String noticePeriodTiming;
 
-    @SerializedName("history")
-    private List<HistoryItem> history;
+	@SerializedName("history")
+	private List<HistoryItem> history;
 
-    @SerializedName("employee")
-    private String employee;
+	@SerializedName("employee")
+	private String employee;
 
-    @SerializedName("canDecideRevocation")
-    private boolean canDecideRevocation;
+	@SerializedName("canDecideRevocation")
+	private boolean canDecideRevocation;
 
-    @SerializedName("noticePeriodEffect")
-    private NoticePeriodEffect noticePeriodEffect;
+	@SerializedName("noticePeriodEffect")
+	private NoticePeriodEffect noticePeriodEffect;
 
-    @SerializedName("proposedLastDay")
-    private String proposedLastDay;
+	@SerializedName("pendingEmails")
+	private Integer pendingEmails;
 
-    @SerializedName("createdAt")
-    private String createdAt;
+	@SerializedName("proposedLastDay")
+	private String proposedLastDay;
 
-    @SerializedName("recipients")
-    private List<String> recipients;
+	@SerializedName("createdAt")
+	private String createdAt;
 
-    @SerializedName("__v")
-    private int v;
+	@SerializedName("recipients")
+	private List<String> recipients;
 
-    @SerializedName("employeeDetails")
-    private EmployeeDetails employeeDetails;
+	@SerializedName("__v")
+	private int v;
 
-    @SerializedName("clearance")
-    private List<Object> clearance;
+	@SerializedName("employeeDetails")
+	private EmployeeDetails employeeDetails;
 
-    @SerializedName("_id")
-    private String id;
+	@SerializedName("clearance")
+	private List<Object> clearance;
 
-    @SerializedName("open")
-    private boolean open;
+	@SerializedName("_id")
+	private String id;
 
-    @SerializedName("status")
-    private String status;
+	@SerializedName("open")
+	private boolean open;
 
-    @SerializedName("updatedAt")
-    private String updatedAt;
+	@SerializedName("status")
+	private String status;
 
-    @SerializedName("finalLastDay")
-    private String finalLastDay;
+	@SerializedName("updatedAt")
+	private String updatedAt;
 
-    public String getEmployeeName() {
-        return employeeName;
-    }
+	@SerializedName("finalLastDay")
+	private String finalLastDay;
 
-    public String getReason() {
-        return reason;
-    }
+	public String getEmployeeName() {
+		return employeeName;
+	}
 
-    public String getManager() {
-        return manager;
-    }
+	public String getReason() {
+		return reason;
+	}
 
-    public boolean isCanDecide() {
-        return canDecide;
-    }
+	public String getManager() {
+		return manager;
+	}
 
-    public String getNoticePeriodTiming() {
-        return noticePeriodTiming;
-    }
+	public boolean isCanDecide() {
+		return canDecide;
+	}
 
-    public List<HistoryItem> getHistory() {
-        return history;
-    }
+	public String getNoticePeriodTiming() {
+		return noticePeriodTiming;
+	}
 
-    public String getEmployee() {
-        return employee;
-    }
+	public List<HistoryItem> getHistory() {
+		return history;
+	}
 
-    public boolean isCanDecideRevocation() {
-        return canDecideRevocation;
-    }
+	public String getEmployee() {
+		return employee;
+	}
 
-    public NoticePeriodEffect getNoticePeriodEffect() {
-        return noticePeriodEffect;
-    }
+	public boolean isCanDecideRevocation() {
+		return canDecideRevocation;
+	}
 
-    public String getProposedLastDay() {
-        return proposedLastDay;
-    }
+	public NoticePeriodEffect getNoticePeriodEffect() {
+		return noticePeriodEffect;
+	}
 
-    public String getCreatedAt() {
-        return createdAt;
-    }
+	public int getPendingEmails() {
+		return pendingEmails != null ? pendingEmails : 0;
+	}
 
-    public List<String> getRecipients() {
-        return recipients;
-    }
+	public String getProposedLastDay() {
+		return proposedLastDay;
+	}
 
-    public int getV() {
-        return v;
-    }
+	public String getCreatedAt() {
+		return createdAt;
+	}
 
-    public EmployeeDetails getEmployeeDetails() {
-        return employeeDetails;
-    }
+	public List<String> getRecipients() {
+		return recipients;
+	}
 
-    public List<Object> getClearance() {
-        return clearance;
-    }
+	public int getV() {
+		return v;
+	}
 
-    public String getId() {
-        return id;
-    }
+	public EmployeeDetails getEmployeeDetails() {
+		return employeeDetails;
+	}
 
-    public boolean isOpen() {
-        return open;
-    }
+	public List<Object> getClearance() {
+		return clearance;
+	}
 
-    public String getStatus() {
-        return status;
-    }
+	public String getId() {
+		return id;
+	}
 
-    public String getUpdatedAt() {
-        return updatedAt;
-    }
+	public boolean isOpen() {
+		return open;
+	}
 
-    public String getFinalLastDay() {
-        return finalLastDay;
-    }
+	public String getStatus() {
+		return status;
+	}
+
+	public String getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public String getFinalLastDay() {
+		return finalLastDay;
+	}
 }

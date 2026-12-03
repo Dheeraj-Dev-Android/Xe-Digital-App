@@ -4,17 +4,17 @@ import com.google.gson.annotations.SerializedName;
 
 public class DepartmentsItem {
 
-    @SerializedName("name")
-    private String name;
+	@SerializedName("name")
+	private String name;
 
-    @SerializedName("_id")
-    private String id;
+	@SerializedName("_id")
+	private String id;
 
-    public String getName() {
-        return name;
-    }
+	public String getName() {
+		return name;
+	}
 
-    public String getId() {
-        return id;
-    }
+	public String getId() {
+		return id;
+	}
 }

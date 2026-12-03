@@ -48,9 +48,12 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             String newStatus = newItem.getStatus();
             boolean oldOpen = oldItem.isOpen();
             boolean newOpen = newItem.isOpen();
-            return oldOpen == newOpen && (Objects.equals(oldStatus, newStatus));
+            return oldOpen == newOpen
+                    && oldItem.isCanDecideRevocation() == newItem.isCanDecideRevocation()
+                    && Objects.equals(oldStatus, newStatus);
         }
     };
+
     private final OnRevokeActionListener revokeActionListener;
     private final Set<Integer> expandedPositions = new HashSet<>();
     private final Set<Integer> revokeBoxOpenPositions = new HashSet<>();
@@ -95,11 +98,11 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         // ==============================================================
         // 2. Application Status Badge
         // ==============================================================
-        String status = !TextUtils.isEmpty(item.getStatus()) ? item.getStatus() : "SUBMITTED";
-        holder.binding.tvStatusBadge.setText(status.toUpperCase(Locale.ROOT));
+        String rawStatus = !TextUtils.isEmpty(item.getStatus()) ? item.getStatus().trim() : "SUBMITTED";
+        holder.binding.tvStatusBadge.setText(rawStatus.toUpperCase(Locale.ROOT));
 
         int badgeColorRes;
-        switch (status.toUpperCase(Locale.ROOT)) {
+        switch (rawStatus.toUpperCase(Locale.ROOT)) {
             case "APPROVED":
             case "COMPLETED":
                 badgeColorRes = R.color.status_approved;
@@ -109,6 +112,9 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             case "REVOKED":
             case "WITHDRAWN":
                 badgeColorRes = R.color.status_rejected;
+                break;
+            case "CLEARANCE":
+                badgeColorRes = R.color.colorPrimary;
                 break;
             case "PENDING":
             case "IN_REVIEW":
@@ -125,16 +131,20 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         holder.binding.tvSubmissionDate.setText(formatIsoDate(item.getCreatedAt()));
 
         // ==============================================================
-        // 4. Request State & Conditional Visibility of Revoke Action
+        // 4. Request State & Backend-Controlled Revocation Visibility
         // ==============================================================
         boolean isOpen = item.isOpen();
         holder.binding.tvRequestOpenState.setText(isOpen ? "Open / Active" : "Closed / Inactive");
         holder.binding.tvRequestOpenState.setTextColor(ContextCompat.getColor(context,
                 isOpen ? R.color.status_approved : R.color.text_tertiary));
 
-        // Revoke button only visible if Request State is Open / Active
-        if (isOpen) {
+        // Revocation eligibility is governed directly by backend flag
+        boolean canRevoke = item.isCanDecideRevocation();
+
+        if (canRevoke) {
             holder.binding.btnRevokeResignation.setVisibility(View.VISIBLE);
+            boolean isApproved = "approved".equalsIgnoreCase(rawStatus);
+            holder.binding.btnRevokeResignation.setText(isApproved ? "Request Revocation" : "Revoke Resignation");
         } else {
             holder.binding.btnRevokeResignation.setVisibility(View.GONE);
             revokeBoxOpenPositions.remove(position);
@@ -204,7 +214,7 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         // ==============================================================
         // 7. Revoke Inline Comment Box State & Actions
         // ==============================================================
-        boolean isRevokeOpen = isOpen && revokeBoxOpenPositions.contains(position);
+        boolean isRevokeOpen = canRevoke && revokeBoxOpenPositions.contains(position);
         holder.binding.layoutRevokeCommentBox.setVisibility(isRevokeOpen ? View.VISIBLE : View.GONE);
 
         holder.binding.btnRevokeResignation.setOnClickListener(v -> {
