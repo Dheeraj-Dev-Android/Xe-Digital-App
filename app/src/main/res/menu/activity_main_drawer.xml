@@ -144,6 +144,10 @@
             android:icon="@drawable/ic_document"
             android:title="@string/menu_documents_upload"
             android:visible="false" />
+        <item
+            android:id="@+id/nav_employee_resignation"
+            android:icon="@drawable/ic_exit"
+            android:title="Employee Exit" />
 
         <item
             android:id="@+id/nav_settings"

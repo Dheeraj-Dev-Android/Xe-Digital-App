@@ -59,6 +59,12 @@ import app.xedigital.ai.model.regularizeApplied.RegularizeAppliedResponse;
 import app.xedigital.ai.model.regularizeLimit.RegularizeLimitResponse;
 import app.xedigital.ai.model.regularizeList.RegularizeApprovalResponse;
 import app.xedigital.ai.model.regularizeUpdateStatus.RegularizeUpdateRequest;
+import app.xedigital.ai.model.resignation.context.ContextResponse;
+import app.xedigital.ai.model.resignation.resignation.ResignationResponse;
+import app.xedigital.ai.model.resignation.submitResignation.ResignationRequest;
+import app.xedigital.ai.model.resignation.submitResignation.ResignationRequestResponse;
+import app.xedigital.ai.model.resignation.withdrawResignation.ResignationWithdrawRequest;
+import app.xedigital.ai.model.resignation.withdrawResignation.ResignationWithdrawResponse;
 import app.xedigital.ai.model.shiftApplied.ShiftAppliedResponse;
 import app.xedigital.ai.model.shiftApprovalList.ShiftApproveListResponse;
 import app.xedigital.ai.model.shiftApprove.ShiftApproveRequest;
@@ -84,6 +90,7 @@ import retrofit2.http.FormUrlEncoded;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Headers;
+import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
@@ -508,4 +515,19 @@ public interface APIInterface {
     @POST("employees/uploadDoc")
     retrofit2.Call<ResponseBody> uploadDocument(@Header("Authorization") String token, @Body UploadDocumentRequest requestBody);
 
+    //    Employee Resignation
+//    https://app.xedigital.ai/api/v1/resignations/context
+    @GET("resignations/context")
+    retrofit2.Call<ContextResponse> getResignationContext(@Header("Authorization") String authToken);
+
+    //    https://app.xedigital.ai/api/v1/resignations
+    @GET("resignations")
+    retrofit2.Call<ResignationResponse> getResignationList(@Header("Authorization") String authToken);
+
+    @POST("resignations")
+    retrofit2.Call<ResignationRequestResponse> submitResignation(@Header("Authorization") String token, @Body ResignationRequest requestBody);
+
+    //    https://app.xedigital.ai/api/v1/resignations/6b1118a07d239c475b245f51
+    @PATCH("resignations/{resignationId}")
+    retrofit2.Call<ResignationWithdrawResponse> updateResignation(@Header("Authorization") String token, @Path("resignationId") String resignationId, @Body ResignationWithdrawRequest requestBody);
 }

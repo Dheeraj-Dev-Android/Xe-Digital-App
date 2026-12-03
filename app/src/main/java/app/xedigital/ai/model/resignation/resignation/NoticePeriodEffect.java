@@ -1,0 +1,29 @@
+package app.xedigital.ai.model.resignation.resignation;
+
+import com.google.gson.annotations.SerializedName;
+
+import java.util.List;
+
+public class NoticePeriodEffect {
+
+    @SerializedName("leaveAdjustments")
+    private List<LeaveAdjustmentsItem> leaveAdjustments;
+
+    @SerializedName("applied")
+    private boolean applied;
+
+    @SerializedName("previousJoiningType")
+    private String previousJoiningType;
+
+    public List<LeaveAdjustmentsItem> getLeaveAdjustments() {
+        return leaveAdjustments;
+    }
+
+    public boolean isApplied() {
+        return applied;
+    }
+
+    public String getPreviousJoiningType() {
+        return previousJoiningType;
+    }
+}

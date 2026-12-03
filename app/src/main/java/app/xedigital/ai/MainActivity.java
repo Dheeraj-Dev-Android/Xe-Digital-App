@@ -148,7 +148,7 @@ public class MainActivity extends SecureBaseActivity {
                 R.id.nav_pendingApprovalFragment, R.id.nav_leaves, R.id.nav_leaves_data,
                 R.id.nav_applied_leaves, R.id.nav_approve_leaves, R.id.navTeam_member,
                 R.id.navManager_attendance_menu, R.id.nav_team_member_leave,
-                R.id.nav_team_member_timesheet, R.id.nav_dcr, R.id.nav_dcr_form
+                R.id.nav_team_member_timesheet, R.id.nav_dcr, R.id.nav_dcr_form, R.id.nav_employee_resignation
         ).setOpenableLayout(drawer).build();
 
         navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);

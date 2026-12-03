@@ -1,5 +1,6 @@
 package app.xedigital.ai.ui.TeamMember;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -108,7 +109,7 @@ public class TeamMemberFragment extends Fragment {
         pRecyclerDirect.setAdapter(subDirectAdapter);
         pRecyclerCross.setAdapter(subCrossAdapter);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context).setView(v).setBackground(context.getDrawable(R.drawable.bg_dialog_white_rounded)).show();
+        @SuppressLint("UseCompatLoadingForDrawables") AlertDialog dialog = new MaterialAlertDialogBuilder(context).setView(v).setBackground(context.getDrawable(R.drawable.bg_dialog_white_rounded)).show();
 
 //        SharedPreferences prefs = context.getSharedPreferences("MyPrefs", Context.MODE_PRIVATE);
         prefManager = SecurePrefManager.getInstance(requireContext());

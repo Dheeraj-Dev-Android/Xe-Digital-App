@@ -70,11 +70,11 @@
                 android:id="@+id/createdAtTextView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:drawableStart="@drawable/ic_calendar"
                 android:drawablePadding="8dp"
                 android:gravity="center_vertical"
                 android:textSize="14sp"
-                android:textStyle="bold|italic" />
+                android:textStyle="bold|italic"
+                app:drawableStartCompat="@drawable/ic_calendar" />
 
         </LinearLayout>
 

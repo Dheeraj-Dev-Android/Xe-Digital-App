@@ -266,7 +266,7 @@ public class PartnersFragment extends Fragment {
                 jsonObject.put("zip", zip);
                 jsonObject.put("website", website.isEmpty() ? JSONObject.NULL : website);
                 jsonObject.put("company", JSONObject.NULL);
-                jsonObject.put("active", status.equalsIgnoreCase("Active") ? "true" : "false");
+                jsonObject.put("active", Boolean.toString(status.equalsIgnoreCase("Active")));
 
                 RequestBody requestBody = RequestBody.create(jsonObject.toString(), okhttp3.MediaType.parse("application/json; charset=utf-8"));
 

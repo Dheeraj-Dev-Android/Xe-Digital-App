@@ -1408,7 +1408,7 @@ public class LeavesFragment extends Fragment {
         applyLeaveRequest.setReportingManagerName(reportingManagerName);
         applyLeaveRequest.setReportingManagerLastName(reportingManagerLastname);
 
-        String leavingStationPayload = "Yes".equalsIgnoreCase(leavingStation) ? "true" : "false";
+        String leavingStationPayload = Boolean.toString("Yes".equalsIgnoreCase(leavingStation));
         applyLeaveRequest.setLeavingStation(leavingStationPayload);
         applyLeaveRequest.setLeavePlanned(leavePlanned.toLowerCase(Locale.getDefault()));
 
@@ -1541,7 +1541,7 @@ public class LeavesFragment extends Fragment {
         debitLeaveRequest.setReportingManagerName(reportingManagerName);
         debitLeaveRequest.setReportingManagerLastName(reportingManagerLastname);
 
-        String leavingStationPayload = "Yes".equalsIgnoreCase(leavingStation) ? "true" : "false";
+        String leavingStationPayload = Boolean.toString("Yes".equalsIgnoreCase(leavingStation));
         debitLeaveRequest.setLeavingStation(leavingStationPayload);
         debitLeaveRequest.setLeavePlanned(binding.spinnerLeavePlanned.getText().toString().toLowerCase(Locale.getDefault()));
         debitLeaveRequest.setCrossManager(crossFunctionalManagerId);

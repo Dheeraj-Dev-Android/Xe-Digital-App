@@ -109,13 +109,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_note"
-                        android:drawableStart="@drawable/ic_document"
                         android:drawablePadding="8dp"
                         android:padding="12dp"
                         android:text="No file selected"
                         android:textColor="#3A3D46"
                         android:textSize="14sp"
                         android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_document"
                         app:drawableTint="#4F46E5" />
 
                     <!-- Choose Document Button -->

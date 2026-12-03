@@ -225,10 +225,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:drawableStart="@drawable/ic_email"
-                        android:drawableTint="@color/white"
                         android:text=""
                         android:textSize="14sp"
+                        app:drawableStartCompat="@drawable/ic_email"
+                        app:drawableTint="@color/white"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/emailInfoLabel" />
 
@@ -271,10 +271,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:drawableStart="@drawable/ic_phone"
-                        android:drawableTint="@color/white"
                         android:text=""
                         android:textSize="14sp"
+                        app:drawableStartCompat="@drawable/ic_phone"
+                        app:drawableTint="@color/white"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/contactInfoLabel" />
 

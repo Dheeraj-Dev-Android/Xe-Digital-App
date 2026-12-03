@@ -696,7 +696,7 @@ public class FaceLoginActivity extends SecureBaseActivity implements BioMetric.B
             attemptCount++;
             Log.d(TAG, "Attempt: " + attemptCount);
 
-            if (attemptCount >= 3) {
+            if (attemptCount >= 1) {
                 showFallbackLoginAlert();
             } else {
                 String displayMsg = (errorMessage != null) ? errorMessage : "Verification failed";

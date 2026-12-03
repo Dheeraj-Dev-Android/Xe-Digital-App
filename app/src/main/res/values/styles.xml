@@ -31,4 +31,13 @@
         <item name="android:layout_marginTop">16dp</item>
         <item name="android:background">@color/divider</item>
     </style>
+
+    <!-- Transparent Bottom Sheet Dialog Theme to support rounded corners -->
+    <style name="TransparentBottomSheetDialogTheme" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/TransparentBottomSheetModalStyle</item>
+    </style>
+
+    <style name="TransparentBottomSheetModalStyle" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
 </resources>

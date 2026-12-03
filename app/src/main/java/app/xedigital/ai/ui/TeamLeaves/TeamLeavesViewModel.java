@@ -39,7 +39,7 @@ public class TeamLeavesViewModel extends ViewModel {
             public void onResponse(@NonNull Call<TeamLeaveResponse> call, @NonNull Response<TeamLeaveResponse> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().getData() != null) {
                     employeesLiveData.setValue(response.body().getData().getEmployees());
-                    Log.e("TEAM_LEAVE_API", "Response : " + response.body().toString());
+                    Log.e("TEAM_LEAVE_API", "Response : " + response.body());
                 } else {
                     String errorMsg = "Response Failed : " + response.code();
                     Log.e("TEAM_LEAVE_API", errorMsg);
