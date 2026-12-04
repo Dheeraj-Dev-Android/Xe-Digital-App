@@ -1,6 +1,8 @@
 package app.xedigital.ai.admin.adminUI.employeeResignation.repository;
 
 import android.content.Context;
+import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
@@ -28,15 +30,11 @@ public class AdminResignationRepository {
     }
 
     private String getAuthToken() {
-        SecurePrefManager prefManager = SecurePrefManager.getInstance(context);
-        String token = prefManager.getString("auth_token", "");
-        if (token == null || token.trim().isEmpty()) {
-            token = prefManager.getString("token", "");
+        String token = SecurePrefManager.getInstance(context.getApplicationContext()).getString("authToken", null);
+        if (TextUtils.isEmpty(token)) {
+            return null;
         }
-        if (token != null && !token.trim().isEmpty() && !token.startsWith("Bearer ")) {
-            return "Bearer " + token.trim();
-        }
-        return token != null ? token.trim() : "";
+        return "jwt " + token;
     }
 
     public LiveData<ContextResponse> fetchContext() {
@@ -53,6 +51,7 @@ public class AdminResignationRepository {
 
             @Override
             public void onFailure(@NonNull Call<ContextResponse> call, @NonNull Throwable t) {
+                Log.e("AdminResignationRepo", "fetchContext onFailure error: ", t);
                 liveData.postValue(null);
             }
         });
@@ -73,6 +72,7 @@ public class AdminResignationRepository {
 
             @Override
             public void onFailure(@NonNull Call<ResignationResponse> call, @NonNull Throwable t) {
+                Log.e("AdminResignationRepo", "fetchResignations onFailure error: ", t);
                 liveData.postValue(null);
             }
         });
@@ -93,6 +93,7 @@ public class AdminResignationRepository {
 
             @Override
             public void onFailure(@NonNull Call<ResignationWithdrawResponse> call, @NonNull Throwable t) {
+                Log.e("AdminResignationRepo", "updateResignationStatus onFailure error: ", t);
                 liveData.postValue(null);
             }
         });

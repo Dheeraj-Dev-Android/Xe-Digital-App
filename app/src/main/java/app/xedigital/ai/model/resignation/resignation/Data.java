@@ -6,24 +6,36 @@ import java.util.List;
 
 public class Data {
 
-	@SerializedName("next")
-	private Object next;
+    @SerializedName("next")
+    private Object next;
 
-	@SerializedName("departments")
-	private List<DepartmentsItem> departments;
+    @SerializedName("departments")
+    private List<DepartmentsItem> departments;
 
-	@SerializedName("items")
-	private List<ItemsItem> items;
+    @SerializedName("items")
+    private List<ItemsItem> items;
 
-	public Object getNext() {
-		return next;
-	}
+    public Object getNext() {
+        return next;
+    }
 
-	public List<DepartmentsItem> getDepartments() {
-		return departments;
-	}
+    public void setNext(Object next) {
+        this.next = next;
+    }
 
-	public List<ItemsItem> getItems() {
-		return items;
-	}
+    public List<DepartmentsItem> getDepartments() {
+        return departments;
+    }
+
+    public void setDepartments(List<DepartmentsItem> departments) {
+        this.departments = departments;
+    }
+
+    public List<ItemsItem> getItems() {
+        return items;
+    }
+
+    public void setItems(List<ItemsItem> items) {
+        this.items = items;
+    }
 }

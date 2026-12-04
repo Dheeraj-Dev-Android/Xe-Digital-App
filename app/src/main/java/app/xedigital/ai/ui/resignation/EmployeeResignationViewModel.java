@@ -151,21 +151,30 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
         });
     }
 
-    public void revokeResignation(@NonNull String resignationId, @NonNull String comment) {
+    public void revokeResignation(@NonNull ItemsItem item, @NonNull String comment) {
+        if (item.getId() == null) {
+            errorMessage.setValue("Invalid resignation identifier.");
+            return;
+        }
+
         isRevoking.setValue(true);
 
+        String currentStatus = item.getStatus() != null ? item.getStatus().trim().toLowerCase() : "";
+        boolean isApproved = "approved".equalsIgnoreCase(currentStatus);
+        String action = isApproved ? "request-revoke" : "withdraw";
+
         ResignationWithdrawRequest request = new ResignationWithdrawRequest();
-        request.setAction("withdraw");
+        request.setAction(action);
         request.setRevocationReason(comment);
 
-        repository.revokeResignation(resignationId, request, new ResignationRepository.RevokeResignationCallback() {
+        repository.revokeResignation(item.getId(), request, new ResignationRepository.RevokeResignationCallback() {
             @Override
             public void onSuccess(@NonNull ResignationWithdrawResponse response) {
                 isRevoking.postValue(false);
-                String status = (response.getData() != null && response.getData().getStatus() != null)
-                        ? response.getData().getStatus()
-                        : "withdraw";
-                revokeEvent.postValue(new RevokeEvent(true, "Resignation application has been revoked successfully (Status: " + status + ")."));
+                String successMsg = isApproved
+                        ? "Revocation request sent successfully for HR/Admin review."
+                        : "Resignation application has been withdrawn successfully.";
+                revokeEvent.postValue(new RevokeEvent(true, successMsg));
             }
 
             @Override

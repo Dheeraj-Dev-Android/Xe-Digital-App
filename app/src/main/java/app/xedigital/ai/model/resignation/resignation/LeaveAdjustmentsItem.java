@@ -2,26 +2,40 @@ package app.xedigital.ai.model.resignation.resignation;
 
 import com.google.gson.annotations.SerializedName;
 
-public class LeaveAdjustmentsItem {
+import java.io.Serializable;
 
-	@SerializedName("amount")
-	private double amount;
+public class LeaveAdjustmentsItem implements Serializable {
 
-	@SerializedName("assignment")
-	private String assignment;
+    @SerializedName("amount")
+    private double amount;
 
-	@SerializedName("_id")
-	private String id;
+    @SerializedName("assignment")
+    private String assignment;
 
-	public double getAmount() {
-		return amount;
-	}
+    @SerializedName("_id")
+    private String id;
 
-	public String getAssignment() {
-		return assignment;
-	}
+    public double getAmount() {
+        return amount;
+    }
 
-	public String getId() {
-		return id;
-	}
+    public void setAmount(double amount) {
+        this.amount = amount;
+    }
+
+    public String getAssignment() {
+        return assignment;
+    }
+
+    public void setAssignment(String assignment) {
+        this.assignment = assignment;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
 }

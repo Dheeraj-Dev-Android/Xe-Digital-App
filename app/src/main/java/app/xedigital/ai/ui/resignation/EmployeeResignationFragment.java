@@ -69,6 +69,7 @@ public class EmployeeResignationFragment extends Fragment {
         });
 
         binding.btnWriteResignation.setOnClickListener(v -> handleWriteResignationClick());
+        setupStatusFilterChips();
     }
 
     private void observeViewModel() {
@@ -103,7 +104,8 @@ public class EmployeeResignationFragment extends Fragment {
         // 3. Resignation Items
         mViewModel.getResignationItems().observe(getViewLifecycleOwner(), items -> {
             if (items != null) {
-                adapter.submitList(items);
+                adapter.setHistoryList(items);
+                updateFilterEmptyState();
             }
         });
 
@@ -149,7 +151,7 @@ public class EmployeeResignationFragment extends Fragment {
         // 8. Revoking State (Loading Dialog)
         mViewModel.getIsRevoking().observe(getViewLifecycleOwner(), isRevoking -> {
             if (isRevoking != null && isRevoking) {
-                loadingDialog = CustomDialogHelper.showLoadingDialog(requireContext(), "Revoking resignation...");
+                loadingDialog = CustomDialogHelper.showLoadingDialog(requireContext(), "Processing revocation...");
             } else if (loadingDialog != null) {
                 dismissLoadingDialog();
             }
@@ -160,11 +162,54 @@ public class EmployeeResignationFragment extends Fragment {
             if (revokeEvent == null) return;
 
             if (revokeEvent.isSuccess) {
-                CustomDialogHelper.showSuccessDialog(requireContext(), "Resignation Revoked", revokeEvent.message, () -> mViewModel.loadResignationData(true));
+                CustomDialogHelper.showSuccessDialog(requireContext(), "Success", revokeEvent.message, () -> mViewModel.loadResignationData(true));
             } else {
-                CustomDialogHelper.showErrorDialog(requireContext(), "Revocation Failed", revokeEvent.message, "Dismiss", null);
+                CustomDialogHelper.showErrorDialog(requireContext(), "Action Failed", revokeEvent.message, "Dismiss", null);
             }
         });
+    }
+
+    private void setupStatusFilterChips() {
+        if (binding.chipGroupStatusFilter == null) return;
+
+        binding.chipGroupStatusFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+
+            int selectedId = checkedIds.get(0);
+            String targetStatus;
+
+            if (selectedId == R.id.chipFilterSubmitted) {
+                targetStatus = "submitted";
+            } else if (selectedId == R.id.chipFilterApproved) {
+                targetStatus = "approved";
+            } else if (selectedId == R.id.chipFilterRevokeRequested) {
+                targetStatus = "revoke-requested";
+            } else if (selectedId == R.id.chipFilterWithdrawn) {
+                targetStatus = "withdrawn";
+            } else if (selectedId == R.id.chipFilterRejected) {
+                targetStatus = "rejected";
+            } else if (selectedId == R.id.chipFilterCompleted) {
+                targetStatus = "completed";
+            } else {
+                targetStatus = "ALL";
+            }
+
+            if (adapter != null) {
+                adapter.filterByStatus(targetStatus);
+                updateFilterEmptyState();
+            }
+        });
+    }
+
+    private void updateFilterEmptyState() {
+        if (adapter == null || binding == null) return;
+        boolean isEmpty = adapter.getFilteredCount() == 0;
+        if (binding.emptyStateLayout != null) {
+            binding.emptyStateLayout.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        }
+        if (binding.rvResignations != null) {
+            binding.rvResignations.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void dismissLoadingDialog() {
@@ -195,15 +240,20 @@ public class EmployeeResignationFragment extends Fragment {
             return;
         }
 
-        CustomDialogHelper.showWarningDialog(requireContext(), "Revoke Resignation", "Are you sure you want to revoke this resignation application? This action cannot be undone.", "Yes, Revoke", "Cancel", new CustomDialogHelper.OnWarningActionListener() {
+        boolean isApproved = "approved".equalsIgnoreCase(item.getStatus());
+        String title = isApproved ? "Request Revocation" : "Withdraw Resignation";
+        String message = isApproved ? "Are you sure you want to send a revocation request to HR/Admin for this approved resignation?" : "Are you sure you want to withdraw this resignation application? This action cannot be undone.";
+        String positiveText = isApproved ? "Send Request" : "Yes, Withdraw";
+
+        CustomDialogHelper.showWarningDialog(requireContext(), title, message, positiveText, "Cancel", new CustomDialogHelper.OnWarningActionListener() {
             @Override
             public void onConfirm() {
-                mViewModel.revokeResignation(item.getId(), comment);
+                mViewModel.revokeResignation(item, comment);
             }
 
             @Override
             public void onCancel() {
-                // User cancelled revocation
+                // User cancelled
             }
         });
     }

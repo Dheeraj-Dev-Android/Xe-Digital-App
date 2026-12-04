@@ -27,6 +27,7 @@ import java.util.Set;
 
 import app.xedigital.ai.databinding.ItemAdminResignationCardBinding;
 import app.xedigital.ai.model.resignation.resignation.EmployeeDetails;
+import app.xedigital.ai.model.resignation.resignation.HistoryItem;
 import app.xedigital.ai.model.resignation.resignation.ItemsItem;
 
 public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignationAdapter.AdminResignationViewHolder> {
@@ -35,6 +36,7 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
     private final Set<String> expandedItemIds = new HashSet<>();
     private final Map<String, String> selectedDates = new HashMap<>();
     private final OnAdminDecisionListener decisionListener;
+
     public AdminResignationAdapter(OnAdminDecisionListener decisionListener) {
         this.decisionListener = decisionListener;
     }
@@ -71,6 +73,14 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
         void onRejectClicked(ItemsItem item, String selectedFinalDate);
 
         void onStartClearanceClicked(ItemsItem item);
+
+        void onSaveChecklistClicked(ItemsItem item, List<String> selectedClearance);
+
+        void onCompleteExitClicked(ItemsItem item);
+
+        void onApproveRevokeClicked(ItemsItem item);
+
+        void onDeclineRevokeClicked(ItemsItem item);
     }
 
     class AdminResignationViewHolder extends RecyclerView.ViewHolder {
@@ -146,7 +156,30 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                 binding.layoutAdminDecisionSection.setVisibility(View.GONE);
             }
 
-            // 6. Expandable Employee Details
+            // 6. Admin Revocation Decision Section (canDecideRevocation == true)
+            boolean canDecideRevocation = item.isCanDecideRevocation();
+            if (canDecideRevocation) {
+                binding.layoutRevocationDecisionSection.setVisibility(View.VISIBLE);
+
+                String revokeReason = extractRevocationReason(item);
+                binding.tvRevocationReason.setText(!TextUtils.isEmpty(revokeReason) ? revokeReason : "No reason provided by employee.");
+
+                binding.btnApproveRevoke.setOnClickListener(v -> {
+                    if (decisionListener != null) {
+                        decisionListener.onApproveRevokeClicked(item);
+                    }
+                });
+
+                binding.btnDeclineRevoke.setOnClickListener(v -> {
+                    if (decisionListener != null) {
+                        decisionListener.onDeclineRevokeClicked(item);
+                    }
+                });
+            } else {
+                binding.layoutRevocationDecisionSection.setVisibility(View.GONE);
+            }
+
+            // 7. Expandable Employee Details
             if (empDetails != null) {
                 binding.tvWorkEmail.setText(!TextUtils.isEmpty(empDetails.getEmail()) ? empDetails.getEmail() : "N/A");
                 binding.tvPhone.setText(!TextUtils.isEmpty(empDetails.getPhone()) ? empDetails.getPhone() : "N/A");
@@ -163,7 +196,7 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                 binding.tvManagerEmail.setText("N/A");
             }
 
-            // 7. Activity History RecyclerView
+            // 8. Activity History RecyclerView
             AdminResignationHistoryAdapter historyAdapter = new AdminResignationHistoryAdapter();
             binding.rvActivityHistory.setLayoutManager(new LinearLayoutManager(context));
             binding.rvActivityHistory.setAdapter(historyAdapter);
@@ -171,7 +204,7 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                 historyAdapter.setHistoryList(item.getHistory());
             }
 
-            // 8. Start Clearance Section (status == "approved" & open == true)
+            // 9. Start Clearance Section (status == "approved" & open == true)
             boolean isApproved = "approved".equalsIgnoreCase(rawStatus);
             boolean isOpen = item.isOpen();
             if (isApproved && isOpen) {
@@ -189,7 +222,38 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                 binding.layoutStartClearance.setVisibility(View.GONE);
             }
 
-            // 9. Expand / Collapse State Management
+            // 10. Clearance Checklist Section (status == "clearance" & open == true)
+            boolean isClearance = "clearance".equalsIgnoreCase(rawStatus);
+            if (isClearance && isOpen) {
+                binding.layoutClearanceSection.setVisibility(View.VISIBLE);
+
+                List<String> currentClearance = item.getClearance() != null ? item.getClearance() : new ArrayList<>();
+                binding.cbHandover.setChecked(currentClearance.contains("handover"));
+                binding.cbAssets.setChecked(currentClearance.contains("assets"));
+                binding.cbAccess.setChecked(currentClearance.contains("access"));
+                binding.cbPayroll.setChecked(currentClearance.contains("payroll"));
+
+                binding.btnSaveChecklist.setOnClickListener(v -> {
+                    if (decisionListener != null) {
+                        List<String> selected = new ArrayList<>();
+                        if (binding.cbHandover.isChecked()) selected.add("handover");
+                        if (binding.cbAssets.isChecked()) selected.add("assets");
+                        if (binding.cbAccess.isChecked()) selected.add("access");
+                        if (binding.cbPayroll.isChecked()) selected.add("payroll");
+                        decisionListener.onSaveChecklistClicked(item, selected);
+                    }
+                });
+
+                binding.btnCompleteExit.setOnClickListener(v -> {
+                    if (decisionListener != null) {
+                        decisionListener.onCompleteExitClicked(item);
+                    }
+                });
+            } else {
+                binding.layoutClearanceSection.setVisibility(View.GONE);
+            }
+
+            // 11. Expand / Collapse State Management
             boolean isExpanded = expandedItemIds.contains(itemId);
             binding.layoutExpandableContent.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
             binding.ivExpandChevron.setRotation(isExpanded ? 180f : 0f);
@@ -208,6 +272,20 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                     binding.tvToggleText.setText("Hide Details & Activity History");
                 }
             });
+        }
+
+        private String extractRevocationReason(ItemsItem item) {
+            if (item == null || item.getHistory() == null || item.getHistory().isEmpty()) {
+                return null;
+            }
+            List<HistoryItem> history = item.getHistory();
+            for (int i = history.size() - 1; i >= 0; i--) {
+                HistoryItem h = history.get(i);
+                if (h != null && !TextUtils.isEmpty(h.getRevocationReason())) {
+                    return h.getRevocationReason();
+                }
+            }
+            return null;
         }
 
         private void showDatePicker(Context context, String itemId, String currentDate) {
@@ -243,6 +321,9 @@ public class AdminResignationAdapter extends RecyclerView.Adapter<AdminResignati
                     break;
                 case "REVOKE-REQUESTED":
                     color = Color.parseColor("#F59E0B");
+                    break;
+                case "CLEARANCE":
+                    color = Color.parseColor("#06B6D4");
                     break;
                 case "WITHDRAWN":
                 default:

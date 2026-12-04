@@ -121,7 +121,7 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
             }
         });
 
-        // Action Loading State (Approve / Reject / Clearance)
+        // Action Loading State (Approve / Reject / Clearance / Save Checklist / Complete Exit / Revoke Decisions)
         viewModel.getIsActionLoading().observe(getViewLifecycleOwner(), isActionLoading -> {
             binding.progressBarAction.setVisibility(Boolean.TRUE.equals(isActionLoading) ? View.VISIBLE : View.GONE);
         });
@@ -236,6 +236,66 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
                 .setMessage("Are you sure you want to start the clearance process for " + name + "?")
                 .setPositiveButton("Start Clearance", () -> {
                     viewModel.startClearance(item.getId());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    @Override
+    public void onSaveChecklistClicked(ItemsItem item, List<String> selectedClearance) {
+        if (item == null || TextUtils.isEmpty(item.getId())) return;
+        viewModel.saveClearanceChecklist(item.getId(), selectedClearance);
+    }
+
+    @Override
+    public void onCompleteExitClicked(ItemsItem item) {
+        if (item == null || TextUtils.isEmpty(item.getId())) return;
+
+        EmployeeDetails emp = item.getEmployeeDetails();
+        String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
+
+        new CustomAlertDialog(requireContext())
+                .setType(CustomAlertDialog.Type.WARNING)
+                .setTitle("Complete Exit")
+                .setMessage("Are you sure you want to finalize and complete the exit process for " + name + "?")
+                .setPositiveButton("Complete Exit", () -> {
+                    viewModel.completeExit(item.getId());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    @Override
+    public void onApproveRevokeClicked(ItemsItem item) {
+        if (item == null || TextUtils.isEmpty(item.getId())) return;
+
+        EmployeeDetails emp = item.getEmployeeDetails();
+        String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
+
+        new CustomAlertDialog(requireContext())
+                .setType(CustomAlertDialog.Type.WARNING)
+                .setTitle("Approve Revocation Request")
+                .setMessage("Are you sure you want to approve the revocation request for " + name + "? This will cancel the resignation and mark it as WITHDRAWN.")
+                .setPositiveButton("Approve Revoke", () -> {
+                    viewModel.approveRevocation(item.getId());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    @Override
+    public void onDeclineRevokeClicked(ItemsItem item) {
+        if (item == null || TextUtils.isEmpty(item.getId())) return;
+
+        EmployeeDetails emp = item.getEmployeeDetails();
+        String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
+
+        new CustomAlertDialog(requireContext())
+                .setType(CustomAlertDialog.Type.WARNING)
+                .setTitle("Decline Revocation Request")
+                .setMessage("Are you sure you want to decline the revocation request for " + name + "? The resignation will remain APPROVED.")
+                .setPositiveButton("Decline Revoke", () -> {
+                    viewModel.declineRevocation(item.getId());
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

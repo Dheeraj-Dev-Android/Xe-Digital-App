@@ -160,7 +160,7 @@
         </LinearLayout>
 
         <!-- =============================================================== -->
-        <!-- SMALL "REVOKE RESIGNATION" BUTTON & INLINE COMMENT BOX          -->
+        <!-- REVOCATION TRIGGER BUTTON & INLINE COMMENT BOX                  -->
         <!-- =============================================================== -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -182,7 +182,7 @@
                 android:paddingTop="0dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="0dp"
-                android:text="Revoke Resignation"
+                android:text="Request Revocation"
                 android:textAllCaps="false"
                 android:textColor="@color/status_rejected"
                 android:textSize="12sp"
@@ -199,15 +199,16 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_reason_box"
                 android:orientation="vertical"
-                android:padding="6dp"
+                android:padding="8dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <TextView
+                    android:id="@+id/tvRevokeBoxTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/quicksand_font_family"
-                    android:text="Revocation Reason / Comment"
+                    android:text="Reason for revocation"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -220,7 +221,7 @@
                     android:background="@color/surface_color"
                     android:fontFamily="@font/quicksand_font_family"
                     android:gravity="top|start"
-                    android:hint="Enter your reason for revoking resignation..."
+                    android:hint="Enter your reason for revocation..."
                     android:importantForAutofill="no"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
@@ -233,8 +234,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="end"
+                    android:layout_marginTop="8dp"
+                    android:gravity="end|center_vertical"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
@@ -255,21 +256,23 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmitRevoke"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:fontFamily="@font/quicksand_font_family"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="36dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="Submit"
-                        android:textAllCaps="false"
-                        android:textColor="@color/white"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="SEND REVOCATION REQUEST"
+                        android:textAllCaps="true"
+                        android:textColor="#EF4444"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        app:backgroundTint="@color/colorPrimary"
-                        app:cornerRadius="8dp" />
+                        app:cornerRadius="6dp"
+                        app:strokeColor="#FFCDD2"
+                        app:strokeWidth="1dp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

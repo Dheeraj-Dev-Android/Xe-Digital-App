@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,9 +49,7 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             String newStatus = newItem.getStatus();
             boolean oldOpen = oldItem.isOpen();
             boolean newOpen = newItem.isOpen();
-            return oldOpen == newOpen
-                    && oldItem.isCanDecideRevocation() == newItem.isCanDecideRevocation()
-                    && Objects.equals(oldStatus, newStatus);
+            return oldOpen == newOpen && oldItem.isCanDecideRevocation() == newItem.isCanDecideRevocation() && Objects.equals(oldStatus, newStatus);
         }
     };
 
@@ -59,17 +58,50 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
     private final Set<Integer> revokeBoxOpenPositions = new HashSet<>();
     private final Map<Integer, String> draftComments = new HashMap<>();
 
+    // Master list containing all items fetched from backend
+    private final List<ItemsItem> masterList = new ArrayList<>();
+    private String currentFilterStatus = "ALL";
+
     public ResignationHistoryAdapter(OnRevokeActionListener revokeActionListener) {
         super(DIFF_CALLBACK);
         this.revokeActionListener = revokeActionListener;
     }
 
+    public void setHistoryList(List<ItemsItem> list) {
+        this.masterList.clear();
+        if (list != null) {
+            this.masterList.addAll(list);
+        }
+        applyCurrentFilter();
+    }
+
+    public void filterByStatus(String status) {
+        this.currentFilterStatus = (status != null) ? status : "ALL";
+        applyCurrentFilter();
+    }
+
+    public int getFilteredCount() {
+        return getCurrentList() != null ? getCurrentList().size() : 0;
+    }
+
+    private void applyCurrentFilter() {
+        List<ItemsItem> filteredList = new ArrayList<>();
+        if ("ALL".equalsIgnoreCase(currentFilterStatus)) {
+            filteredList.addAll(masterList);
+        } else {
+            for (ItemsItem item : masterList) {
+                if (item != null && item.getStatus() != null && item.getStatus().trim().equalsIgnoreCase(currentFilterStatus.trim())) {
+                    filteredList.add(item);
+                }
+            }
+        }
+        submitList(filteredList);
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemResignationCardBinding binding = ItemResignationCardBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false
-        );
+        ItemResignationCardBinding binding = ItemResignationCardBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
         return new ViewHolder(binding);
     }
 
@@ -86,13 +118,9 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         // 1. Employee Name & ID
         // ==============================================================
         EmployeeDetails employeeDetails = item.getEmployeeDetails();
-        String empName = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getName()))
-                ? employeeDetails.getName()
-                : (!TextUtils.isEmpty(item.getEmployeeName()) ? item.getEmployeeName() : "Employee");
+        String empName = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getName())) ? employeeDetails.getName() : (!TextUtils.isEmpty(item.getEmployeeName()) ? item.getEmployeeName() : "Employee");
 
-        String empCode = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getEmployeeCode()))
-                ? " (" + employeeDetails.getEmployeeCode() + ")"
-                : "";
+        String empCode = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getEmployeeCode())) ? " (" + employeeDetails.getEmployeeCode() + ")" : "";
         holder.binding.tvEmployeeName.setText(empName + empCode);
 
         // ==============================================================
@@ -113,6 +141,9 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             case "WITHDRAWN":
                 badgeColorRes = R.color.status_rejected;
                 break;
+            case "REVOKE-REQUESTED":
+                badgeColorRes = R.color.status_pending;
+                break;
             case "CLEARANCE":
                 badgeColorRes = R.color.colorPrimary;
                 break;
@@ -131,20 +162,21 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         holder.binding.tvSubmissionDate.setText(formatIsoDate(item.getCreatedAt()));
 
         // ==============================================================
-        // 4. Request State & Backend-Controlled Revocation Visibility
+        // 4. Request State & Dual Revocation Handling
         // ==============================================================
         boolean isOpen = item.isOpen();
         holder.binding.tvRequestOpenState.setText(isOpen ? "Open / Active" : "Closed / Inactive");
-        holder.binding.tvRequestOpenState.setTextColor(ContextCompat.getColor(context,
-                isOpen ? R.color.status_approved : R.color.text_tertiary));
+        holder.binding.tvRequestOpenState.setTextColor(ContextCompat.getColor(context, isOpen ? R.color.status_approved : R.color.text_tertiary));
 
-        // Revocation eligibility is governed directly by backend flag
-        boolean canRevoke = item.isCanDecideRevocation();
+        boolean isSubmitted = "submitted".equalsIgnoreCase(rawStatus);
+        boolean isApproved = "approved".equalsIgnoreCase(rawStatus);
+        boolean canRevoke = isOpen && (isSubmitted || isApproved);
 
         if (canRevoke) {
             holder.binding.btnRevokeResignation.setVisibility(View.VISIBLE);
-            boolean isApproved = "approved".equalsIgnoreCase(rawStatus);
             holder.binding.btnRevokeResignation.setText(isApproved ? "Request Revocation" : "Revoke Resignation");
+            holder.binding.tvRevokeBoxTitle.setText("Reason for revocation");
+            holder.binding.btnSubmitRevoke.setText(isApproved ? "SEND REVOCATION REQUEST" : "CONFIRM REVOCATION");
         } else {
             holder.binding.btnRevokeResignation.setVisibility(View.GONE);
             revokeBoxOpenPositions.remove(position);
@@ -153,28 +185,21 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
         // ==============================================================
         // 5. Expandable Full Details
         // ==============================================================
-        String department = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getDepartment()))
-                ? employeeDetails.getDepartment() : "General";
-        String designation = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getDesignation()))
-                ? employeeDetails.getDesignation() : "Staff";
+        String department = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getDepartment())) ? employeeDetails.getDepartment() : "General";
+        String designation = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getDesignation())) ? employeeDetails.getDesignation() : "Staff";
         holder.binding.tvDepartmentRole.setText(department + " • " + designation);
 
-        holder.binding.tvNoticeTiming.setText(!TextUtils.isEmpty(item.getNoticePeriodTiming())
-                ? item.getNoticePeriodTiming() : "Standard Notice");
+        holder.binding.tvNoticeTiming.setText(!TextUtils.isEmpty(item.getNoticePeriodTiming()) ? item.getNoticePeriodTiming() : "Standard Notice");
 
         holder.binding.tvProposedDate.setText(formatIsoDate(item.getProposedLastDay()));
 
-        holder.binding.tvFinalDate.setText(!TextUtils.isEmpty(item.getFinalLastDay())
-                ? formatIsoDate(item.getFinalLastDay()) : "Pending Confirmation");
+        holder.binding.tvFinalDate.setText(!TextUtils.isEmpty(item.getFinalLastDay()) ? formatIsoDate(item.getFinalLastDay()) : "Pending Confirmation");
 
-        String managerName = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getManagerName()))
-                ? employeeDetails.getManagerName() : (!TextUtils.isEmpty(item.getManager()) ? item.getManager() : "Not Assigned");
-        String managerEmail = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getManagerEmail()))
-                ? " (" + employeeDetails.getManagerEmail() + ")" : "";
+        String managerName = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getManagerName())) ? employeeDetails.getManagerName() : (!TextUtils.isEmpty(item.getManager()) ? item.getManager() : "Not Assigned");
+        String managerEmail = (employeeDetails != null && !TextUtils.isEmpty(employeeDetails.getManagerEmail())) ? " (" + employeeDetails.getManagerEmail() + ")" : "";
         holder.binding.tvManagerDetails.setText(managerName + managerEmail);
 
-        holder.binding.tvReason.setText(!TextUtils.isEmpty(item.getReason())
-                ? item.getReason() : "No reason specified.");
+        holder.binding.tvReason.setText(!TextUtils.isEmpty(item.getReason()) ? item.getReason() : "No reason specified.");
 
         List<HistoryItem> historyList = item.getHistory();
         if (historyList != null && !historyList.isEmpty()) {
@@ -271,9 +296,7 @@ public class ResignationHistoryAdapter extends ListAdapter<ItemsItem, Resignatio
             int currentPos = holder.getBindingAdapterPosition();
             if (currentPos == RecyclerView.NO_POSITION) return;
 
-            String comment = holder.binding.etRevokeComment.getText() != null
-                    ? holder.binding.etRevokeComment.getText().toString().trim()
-                    : "";
+            String comment = holder.binding.etRevokeComment.getText() != null ? holder.binding.etRevokeComment.getText().toString().trim() : "";
 
             if (TextUtils.isEmpty(comment)) {
                 holder.binding.etRevokeComment.setError("Please enter a revocation reason");

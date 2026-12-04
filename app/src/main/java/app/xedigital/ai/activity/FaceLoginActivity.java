@@ -81,7 +81,8 @@ public class FaceLoginActivity extends SecureBaseActivity implements BioMetric.B
             "emp@xyzdemo.ai",
             "dheeraj.t@cloudfencedemotest.ai",
             "dheeraj@xyzdemo.ai",
-            "ios@xyzdemo.ai"
+            "ios@xyzdemo.ai",
+            "kanika.gupta@cloudfencedemo.ai"
     ));
     private final AtomicBoolean isAnalyzing = new AtomicBoolean(false);
     private final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();

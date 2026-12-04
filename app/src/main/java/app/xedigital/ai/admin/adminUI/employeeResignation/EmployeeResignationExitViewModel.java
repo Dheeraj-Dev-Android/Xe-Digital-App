@@ -150,6 +150,95 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         });
     }
 
+    public void saveClearanceChecklist(String resignationId, List<String> clearanceList) {
+        if (TextUtils.isEmpty(resignationId)) {
+            errorMessage.setValue("Invalid resignation ID.");
+            return;
+        }
+
+        isActionLoading.setValue(true);
+
+        ResignationWithdrawRequest request = new ResignationWithdrawRequest();
+        request.setAction("save-clearance");
+        request.setClearance(clearanceList != null ? clearanceList : new ArrayList<>());
+
+        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+            isActionLoading.setValue(false);
+            if (response != null && response.isSuccess()) {
+                actionSuccessMessage.setValue("Clearance checklist saved successfully.");
+                loadData(true);
+            } else {
+                errorMessage.setValue("Failed to save clearance checklist. Please try again.");
+            }
+        });
+    }
+
+    public void completeExit(String resignationId) {
+        if (TextUtils.isEmpty(resignationId)) {
+            errorMessage.setValue("Invalid resignation ID.");
+            return;
+        }
+
+        isActionLoading.setValue(true);
+
+        ResignationWithdrawRequest request = new ResignationWithdrawRequest();
+        request.setAction("complete");
+
+        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+            isActionLoading.setValue(false);
+            if (response != null && response.isSuccess()) {
+                actionSuccessMessage.setValue("Employee exit completed successfully.");
+                loadData(true);
+            } else {
+                errorMessage.setValue("Failed to complete exit. Please try again.");
+            }
+        });
+    }
+
+    public void approveRevocation(String resignationId) {
+        if (TextUtils.isEmpty(resignationId)) {
+            errorMessage.setValue("Invalid resignation ID.");
+            return;
+        }
+
+        isActionLoading.setValue(true);
+
+        ResignationWithdrawRequest request = new ResignationWithdrawRequest();
+        request.setAction("approve-revoke");
+
+        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+            isActionLoading.setValue(false);
+            if (response != null && response.isSuccess()) {
+                actionSuccessMessage.setValue("Revocation request approved. Resignation has been withdrawn.");
+                loadData(true);
+            } else {
+                errorMessage.setValue("Failed to approve revocation request. Please try again.");
+            }
+        });
+    }
+
+    public void declineRevocation(String resignationId) {
+        if (TextUtils.isEmpty(resignationId)) {
+            errorMessage.setValue("Invalid resignation ID.");
+            return;
+        }
+
+        isActionLoading.setValue(true);
+
+        ResignationWithdrawRequest request = new ResignationWithdrawRequest();
+        request.setAction("decline-revoke");
+
+        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+            isActionLoading.setValue(false);
+            if (response != null && response.isSuccess()) {
+                actionSuccessMessage.setValue("Revocation request declined. Resignation remains approved.");
+                loadData(true);
+            } else {
+                errorMessage.setValue("Failed to decline revocation request. Please try again.");
+            }
+        });
+    }
+
     public void setSearchQuery(String query) {
         this.currentSearchQuery = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
         applyFilters();

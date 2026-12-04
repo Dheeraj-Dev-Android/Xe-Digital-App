@@ -166,7 +166,7 @@
                 app:tint="#5B5BFF" />
         </LinearLayout>
 
-        <!-- Collapsible Container (Contains Employee Info, Resignation Msg, Decision Area, History, Start Clearance) -->
+        <!-- Collapsible Container -->
         <LinearLayout
             android:id="@+id/layoutExpandableContent"
             android:layout_width="match_parent"
@@ -407,7 +407,7 @@
                 <LinearLayout
                     android:id="@+id/btnPickFinalDate"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_reason_box"
                     android:clickable="true"
@@ -446,7 +446,7 @@
                         android:id="@+id/btnReject"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -460,16 +460,14 @@
                         android:textAllCaps="false"
                         android:textColor="#EF4444"
                         android:textSize="13sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="#FFEBEE"
-                        app:cornerRadius="18dp" />
+                        android:textStyle="bold" />
 
                     <!-- Approve Text-Style Button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnApprove"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="wrap_content"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
@@ -482,9 +480,97 @@
                         android:textAllCaps="false"
                         android:textColor="#10B981"
                         android:textSize="13sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="#E8F5E9"
-                        app:cornerRadius="18dp" />
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Revocation Decision Section (Visible when canDecideRevocation == true) -->
+            <LinearLayout
+                android:id="@+id/layoutRevocationDecisionSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="#55F6E2A2"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Revocation Request Submitted by Employee"
+                    android:textColor="#92400E"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Reason for Revocation:"
+                    android:textColor="#B45309"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvRevocationReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_reason_box"
+                    android:padding="10dp"
+                    android:textColor="#1F2937"
+                    android:textSize="12sp"
+                    tools:text="Employee requested to cancel resignation." />
+
+                <!-- Action Buttons Row (Decline Revoke / Approve Revoke) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Decline Revoke Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDeclineRevoke"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="0dp"
+                        android:text="✕ Decline Revoke"
+                        android:textAllCaps="false"
+                        android:textColor="#EF4444"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <!-- Approve Revoke Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnApproveRevoke"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="0dp"
+                        android:text="✓ Approve Revoke"
+                        android:textAllCaps="false"
+                        android:textColor="#10B981"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -524,7 +610,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStartClearance"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="48dp"
                     android:backgroundTint="#29B6F6"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -549,6 +635,106 @@
                     android:textColor="#374151"
                     android:textSize="12sp"
                     tools:text="Pending emails: 3" />
+            </LinearLayout>
+
+            <!-- Clearance Checklist Section (Visible when status == "clearance" & open == true) -->
+            <LinearLayout
+                android:id="@+id/layoutClearanceSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbHandover"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="Handover completed"
+                    android:textColor="#374151"
+                    android:textSize="13sp"
+                    app:buttonTint="#29B6F6" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbAssets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="Asset return reviewed"
+                    android:textColor="#374151"
+                    android:textSize="13sp"
+                    app:buttonTint="#29B6F6" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbAccess"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="System access reviewed"
+                    android:textColor="#374151"
+                    android:textSize="13sp"
+                    app:buttonTint="#29B6F6" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbPayroll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="Payroll clearance reviewed"
+                    android:textColor="#374151"
+                    android:textSize="13sp"
+                    app:buttonTint="#29B6F6" />
+
+                <!-- Action Buttons Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <!-- SAVE CHECKLIST Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveChecklist"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:backgroundTint="#29B6F6"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="0dp"
+                        android:text="SAVE CHECKLIST"
+                        android:textAllCaps="true"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="6dp" />
+
+                    <!-- COMPLETE EXIT Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCompleteExit"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="10dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="0dp"
+                        android:text="COMPLETE EXIT"
+                        android:textAllCaps="true"
+                        android:textColor="#29B6F6"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="6dp"
+                        app:strokeColor="#29B6F6"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>
