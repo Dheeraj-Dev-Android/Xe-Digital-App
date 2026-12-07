@@ -1,12 +1,11 @@
 package app.xedigital.ai.admin.adminUI.employeeResignation;
 
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
@@ -48,7 +47,6 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
 
         setupRecyclerView();
         setupFilters();
-        setupSearch();
         setupSwipeRefresh();
         observeViewModel();
 
@@ -67,48 +65,72 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
     }
 
     private void setupFilters() {
-        // Status Filter AutoCompleteTextView
-        String[] statuses = new String[]{"All", "Submitted", "Approved", "Rejected", "Withdrawn", "Revoke-Requested", "Clearance"};
+        // 1. Status Dropdown
+        String[] statuses = new String[]{"All statuses", "Submitted", "Approved", "Rejected", "Withdrawn", "Revoke-Requested", "Clearance"};
         ArrayAdapter<String> statusAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, statuses);
         binding.actvStatusFilter.setAdapter(statusAdapter);
-        binding.actvStatusFilter.setText("All", false);
-        binding.actvStatusFilter.setOnItemClickListener((parent, v, position, id) -> {
-            String selected = statuses[position];
-            viewModel.setStatusFilter(selected);
-        });
+        binding.actvStatusFilter.setText("All statuses", false);
 
-        // Department Filter AutoCompleteTextView
+        // 2. Department Dropdown
         departmentList.clear();
-        departmentList.add("All Departments");
+        departmentList.add("All departments");
         departmentSpinnerAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, departmentList);
         binding.actvDepartmentFilter.setAdapter(departmentSpinnerAdapter);
-        binding.actvDepartmentFilter.setText("All Departments", false);
-        binding.actvDepartmentFilter.setOnItemClickListener((parent, v, position, id) -> {
-            String selected = departmentList.get(position);
-            viewModel.setDepartmentFilter(selected);
+        binding.actvDepartmentFilter.setText("All departments", false);
+
+        // 3. Search Action Button Click
+        binding.btnApplyFilter.setOnClickListener(v -> executeFilter());
+
+        // 4. Clear Action Button Click
+        binding.btnClearFilter.setOnClickListener(v -> {
+            binding.etFilterEmpName.setText("");
+            binding.etFilterEmpId.setText("");
+            binding.etFilterDesignation.setText("");
+            binding.actvDepartmentFilter.setText("All departments", false);
+            binding.actvStatusFilter.setText("All statuses", false);
+            viewModel.clearAllFilters();
+        });
+
+        // 5. Software Keyboard Search Action on Text Inputs
+        binding.etFilterEmpName.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                executeFilter();
+                return true;
+            }
+            return false;
+        });
+
+        binding.etFilterEmpId.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                executeFilter();
+                return true;
+            }
+            return false;
+        });
+
+        binding.etFilterDesignation.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                executeFilter();
+                return true;
+            }
+            return false;
         });
     }
 
-    private void setupSearch() {
-        binding.etSearch.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+    private void executeFilter() {
+        String empName = binding.etFilterEmpName.getText() != null ? binding.etFilterEmpName.getText().toString().trim() : "";
+        String dept = binding.actvDepartmentFilter.getText() != null ? binding.actvDepartmentFilter.getText().toString().trim() : "";
+        String status = binding.actvStatusFilter.getText() != null ? binding.actvStatusFilter.getText().toString().trim() : "";
+        String empId = binding.etFilterEmpId.getText() != null ? binding.etFilterEmpId.getText().toString().trim() : "";
+        String designation = binding.etFilterDesignation.getText() != null ? binding.etFilterDesignation.getText().toString().trim() : "";
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.setSearchQuery(s != null ? s.toString() : "");
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+        viewModel.applyAdvancedFilter(empName, dept, status, empId, designation);
     }
 
     private void observeViewModel() {
         // Loading State (Shimmer skeleton)
         viewModel.getIsLoading().observe(getViewLifecycleOwner(), isLoading -> {
+            if (binding == null) return;
             if (Boolean.TRUE.equals(isLoading)) {
                 binding.shimmerContainer.setVisibility(View.VISIBLE);
                 binding.shimmerContainer.startShimmer();
@@ -121,13 +143,15 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
             }
         });
 
-        // Action Loading State (Approve / Reject / Clearance / Save Checklist / Complete Exit / Revoke Decisions)
+        // Action Loading State
         viewModel.getIsActionLoading().observe(getViewLifecycleOwner(), isActionLoading -> {
+            if (binding == null) return;
             binding.progressBarAction.setVisibility(Boolean.TRUE.equals(isActionLoading) ? View.VISIBLE : View.GONE);
         });
 
         // Context LiveData for Department Filter Permission
         viewModel.getContextLiveData().observe(getViewLifecycleOwner(), contextResponse -> {
+            if (binding == null) return;
             if (contextResponse != null && contextResponse.getData() != null) {
                 boolean canFilter = contextResponse.getData().isCanFilterResignations();
                 binding.tilDepartmentFilter.setVisibility(canFilter ? View.VISIBLE : View.GONE);
@@ -138,7 +162,7 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
         viewModel.getDepartmentsLiveData().observe(getViewLifecycleOwner(), departments -> {
             if (departments != null && !departments.isEmpty()) {
                 departmentList.clear();
-                departmentList.add("All Departments");
+                departmentList.add("All departments");
                 for (DepartmentsItem dept : departments) {
                     if (dept != null && !TextUtils.isEmpty(dept.getName())) {
                         departmentList.add(dept.getName());
@@ -150,6 +174,7 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
 
         // Filtered Resignations List
         viewModel.getFilteredResignations().observe(getViewLifecycleOwner(), items -> {
+            if (binding == null) return;
             if (items != null && !items.isEmpty()) {
                 binding.rvResignations.setVisibility(View.VISIBLE);
                 binding.layoutEmptyState.setVisibility(View.GONE);
@@ -160,85 +185,46 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
             }
         });
 
-        // Success Alert Dialog
+        // Success Alert Dialog with consumption check (prevents loop on rotation)
         viewModel.getActionSuccessMessage().observe(getViewLifecycleOwner(), message -> {
-            if (!TextUtils.isEmpty(message)) {
-                new CustomAlertDialog(requireContext())
-                        .setType(CustomAlertDialog.Type.SUCCESS)
-                        .setTitle("Success")
-                        .setMessage(message)
-                        .setPositiveButton("OK", null)
-                        .show();
+            if (!TextUtils.isEmpty(message) && isAdded() && getContext() != null) {
+                new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.SUCCESS).setTitle("Success").setMessage(message).setPositiveButton("OK", null).show();
+                viewModel.clearActionSuccessMessage();
             }
         });
 
-        // Error Alert Dialog
+        // Error Alert Dialog with consumption check (prevents loop on rotation)
         viewModel.getErrorMessage().observe(getViewLifecycleOwner(), error -> {
-            if (!TextUtils.isEmpty(error)) {
-                new CustomAlertDialog(requireContext())
-                        .setType(CustomAlertDialog.Type.ERROR)
-                        .setTitle("Error")
-                        .setMessage(error)
-                        .setPositiveButton("OK", null)
-                        .show();
+            if (!TextUtils.isEmpty(error) && isAdded() && getContext() != null) {
+                new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage(error).setPositiveButton("OK", null).show();
+                viewModel.clearErrorMessage();
             }
         });
     }
 
     // ── Admin Decision Callbacks ──
-
     @Override
     public void onApproveClicked(ItemsItem item, String selectedFinalDate) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Approve Resignation")
-                .setMessage("Are you sure you want to approve the resignation for " + name + " with final working day " + selectedFinalDate + "?")
-                .setPositiveButton("Approve", () -> {
-                    viewModel.updateResignationStatus(item.getId(), "approve", selectedFinalDate);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Approve Resignation").setMessage("Are you sure you want to approve the resignation for " + name + " with final working day " + selectedFinalDate + "?").setPositiveButton("Approve", () -> viewModel.updateResignationStatus(item.getId(), "approve", selectedFinalDate)).setNegativeButton("Cancel", null).show();
     }
 
     @Override
     public void onRejectClicked(ItemsItem item, String selectedFinalDate) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Reject Resignation")
-                .setMessage("Are you sure you want to reject the resignation for " + name + "?")
-                .setPositiveButton("Reject", () -> {
-                    viewModel.updateResignationStatus(item.getId(), "reject", selectedFinalDate);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Reject Resignation").setMessage("Are you sure you want to reject the resignation for " + name + "?").setPositiveButton("Reject", () -> viewModel.updateResignationStatus(item.getId(), "reject", selectedFinalDate)).setNegativeButton("Cancel", null).show();
     }
 
     @Override
     public void onStartClearanceClicked(ItemsItem item) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Start Clearance")
-                .setMessage("Are you sure you want to start the clearance process for " + name + "?")
-                .setPositiveButton("Start Clearance", () -> {
-                    viewModel.startClearance(item.getId());
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Start Clearance").setMessage("Are you sure you want to start the clearance process for " + name + "?").setPositiveButton("Start Clearance", () -> viewModel.startClearance(item.getId())).setNegativeButton("Cancel", null).show();
     }
 
     @Override
@@ -250,55 +236,25 @@ public class EmployeeResignationExitFragment extends Fragment implements AdminRe
     @Override
     public void onCompleteExitClicked(ItemsItem item) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Complete Exit")
-                .setMessage("Are you sure you want to finalize and complete the exit process for " + name + "?")
-                .setPositiveButton("Complete Exit", () -> {
-                    viewModel.completeExit(item.getId());
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Complete Exit").setMessage("Are you sure you want to finalize and complete the exit process for " + name + "?").setPositiveButton("Complete Exit", () -> viewModel.completeExit(item.getId())).setNegativeButton("Cancel", null).show();
     }
 
     @Override
     public void onApproveRevokeClicked(ItemsItem item) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Approve Revocation Request")
-                .setMessage("Are you sure you want to approve the revocation request for " + name + "? This will cancel the resignation and mark it as WITHDRAWN.")
-                .setPositiveButton("Approve Revoke", () -> {
-                    viewModel.approveRevocation(item.getId());
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Approve Revocation Request").setMessage("Are you sure you want to approve the revocation request for " + name + "? This will cancel the resignation and mark it as WITHDRAWN.").setPositiveButton("Approve Revoke", () -> viewModel.approveRevocation(item.getId())).setNegativeButton("Cancel", null).show();
     }
 
     @Override
     public void onDeclineRevokeClicked(ItemsItem item) {
         if (item == null || TextUtils.isEmpty(item.getId())) return;
-
         EmployeeDetails emp = item.getEmployeeDetails();
         String name = emp != null && !TextUtils.isEmpty(emp.getName()) ? emp.getName() : "this employee";
-
-        new CustomAlertDialog(requireContext())
-                .setType(CustomAlertDialog.Type.WARNING)
-                .setTitle("Decline Revocation Request")
-                .setMessage("Are you sure you want to decline the revocation request for " + name + "? The resignation will remain APPROVED.")
-                .setPositiveButton("Decline Revoke", () -> {
-                    viewModel.declineRevocation(item.getId());
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        new CustomAlertDialog(requireContext()).setType(CustomAlertDialog.Type.WARNING).setTitle("Decline Revocation Request").setMessage("Are you sure you want to decline the revocation request for " + name + "? The resignation will remain APPROVED.").setPositiveButton("Decline Revoke", () -> viewModel.declineRevocation(item.getId())).setNegativeButton("Cancel", null).show();
     }
 
     @Override

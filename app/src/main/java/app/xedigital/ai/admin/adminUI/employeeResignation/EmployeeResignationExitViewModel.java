@@ -4,10 +4,11 @@ import android.app.Application;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +33,14 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
 
     private final List<ItemsItem> masterList = new ArrayList<>();
     private final MutableLiveData<List<DepartmentsItem>> departmentsLiveData = new MutableLiveData<>(new ArrayList<>());
-    private final MediatorLiveData<List<ItemsItem>> filteredResignations = new MediatorLiveData<>();
+    private final MutableLiveData<List<ItemsItem>> filteredResignations = new MutableLiveData<>(new ArrayList<>());
 
-    private String currentSearchQuery = "";
+    // Multi-parameter filter state
+    private String currentEmpNameFilter = "";
     private String currentDepartmentFilter = "";
     private String currentStatusFilter = "";
+    private String currentEmpIdFilter = "";
+    private String currentDesignationFilter = "";
 
     public EmployeeResignationExitViewModel(@NonNull Application application) {
         super(application);
@@ -71,20 +75,41 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         return filteredResignations;
     }
 
+    public void clearActionSuccessMessage() {
+        actionSuccessMessage.setValue(null);
+    }
+
+    public void clearErrorMessage() {
+        errorMessage.setValue(null);
+    }
+
+    /**
+     * Self-detaching single-shot observer helper to prevent indefinite observeForever memory leaks.
+     */
+    private <T> void observeOnce(@NonNull LiveData<T> liveData, @NonNull Observer<T> observer) {
+        liveData.observeForever(new Observer<T>() {
+            @Override
+            public void onChanged(T t) {
+                liveData.removeObserver(this);
+                observer.onChanged(t);
+            }
+        });
+    }
+
     public void loadData(boolean isRefresh) {
         if (!isRefresh) {
             isLoading.setValue(true);
         }
 
         // Parallel Request 1: Context
-        repository.fetchContext().observeForever(contextResponse -> {
+        observeOnce(repository.fetchContext(), contextResponse -> {
             if (contextResponse != null && contextResponse.isSuccess()) {
                 contextLiveData.postValue(contextResponse);
             }
         });
 
         // Parallel Request 2: Resignation List
-        repository.fetchResignations().observeForever(response -> {
+        observeOnce(repository.fetchResignations(), response -> {
             isLoading.setValue(false);
             if (response != null && response.isSuccess() && response.getData() != null) {
                 masterList.clear();
@@ -115,7 +140,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
             request.setFinalLastDay(finalLastDay);
         }
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 String message = "Resignation successfully " + ("approve".equalsIgnoreCase(action) ? "approved." : "rejected.");
@@ -139,7 +164,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         ResignationWithdrawRequest request = new ResignationWithdrawRequest();
         request.setAction("start-clearance");
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 actionSuccessMessage.setValue("Clearance process started successfully.");
@@ -162,7 +187,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         request.setAction("save-clearance");
         request.setClearance(clearanceList != null ? clearanceList : new ArrayList<>());
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 actionSuccessMessage.setValue("Clearance checklist saved successfully.");
@@ -184,7 +209,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         ResignationWithdrawRequest request = new ResignationWithdrawRequest();
         request.setAction("complete");
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 actionSuccessMessage.setValue("Employee exit completed successfully.");
@@ -206,7 +231,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         ResignationWithdrawRequest request = new ResignationWithdrawRequest();
         request.setAction("approve-revoke");
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 actionSuccessMessage.setValue("Revocation request approved. Resignation has been withdrawn.");
@@ -228,7 +253,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         ResignationWithdrawRequest request = new ResignationWithdrawRequest();
         request.setAction("decline-revoke");
 
-        repository.updateResignationStatus(resignationId, request).observeForever(response -> {
+        observeOnce(repository.updateResignationStatus(resignationId, request), response -> {
             isActionLoading.setValue(false);
             if (response != null && response.isSuccess()) {
                 actionSuccessMessage.setValue("Revocation request declined. Resignation remains approved.");
@@ -239,8 +264,30 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
         });
     }
 
+    // =========================================================================
+    // MULTI-FIELD ADVANCED FILTERING
+    // =========================================================================
+
+    public void applyAdvancedFilter(@Nullable String empName, @Nullable String department, @Nullable String status, @Nullable String empId, @Nullable String designation) {
+        this.currentEmpNameFilter = empName != null ? empName.trim().toLowerCase(Locale.ROOT) : "";
+        this.currentDepartmentFilter = department != null ? department.trim() : "";
+        this.currentStatusFilter = status != null ? status.trim() : "";
+        this.currentEmpIdFilter = empId != null ? empId.trim().toLowerCase(Locale.ROOT) : "";
+        this.currentDesignationFilter = designation != null ? designation.trim().toLowerCase(Locale.ROOT) : "";
+        applyFilters();
+    }
+
+    public void clearAllFilters() {
+        this.currentEmpNameFilter = "";
+        this.currentDepartmentFilter = "";
+        this.currentStatusFilter = "";
+        this.currentEmpIdFilter = "";
+        this.currentDesignationFilter = "";
+        applyFilters();
+    }
+
     public void setSearchQuery(String query) {
-        this.currentSearchQuery = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
+        this.currentEmpNameFilter = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
         applyFilters();
     }
 
@@ -250,7 +297,7 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
     }
 
     public void setStatusFilter(String status) {
-        this.currentStatusFilter = status != null ? status.trim().toLowerCase(Locale.ROOT) : "";
+        this.currentStatusFilter = status != null ? status.trim() : "";
         applyFilters();
     }
 
@@ -261,38 +308,74 @@ public class EmployeeResignationExitViewModel extends AndroidViewModel {
             if (item == null) continue;
 
             EmployeeDetails empDetails = item.getEmployeeDetails();
-            String name = empDetails != null && empDetails.getName() != null
-                    ? empDetails.getName().toLowerCase(Locale.ROOT)
-                    : (item.getEmployeeName() != null ? item.getEmployeeName().toLowerCase(Locale.ROOT) : "");
-            String code = empDetails != null && empDetails.getEmployeeCode() != null
-                    ? empDetails.getEmployeeCode().toLowerCase(Locale.ROOT)
-                    : "";
-            String designation = empDetails != null && empDetails.getDesignation() != null
-                    ? empDetails.getDesignation().toLowerCase(Locale.ROOT)
-                    : "";
-            String department = empDetails != null && empDetails.getDepartment() != null
-                    ? empDetails.getDepartment()
-                    : "";
-            String status = item.getStatus() != null ? item.getStatus().toLowerCase(Locale.ROOT) : "";
+            String name = (empDetails != null && empDetails.getName() != null) ? empDetails.getName().toLowerCase(Locale.ROOT) : (item.getEmployeeName() != null ? item.getEmployeeName().toLowerCase(Locale.ROOT) : "");
+            String code = (empDetails != null && empDetails.getEmployeeCode() != null) ? empDetails.getEmployeeCode().toLowerCase(Locale.ROOT) : "";
+            String designation = (empDetails != null && empDetails.getDesignation() != null) ? empDetails.getDesignation().toLowerCase(Locale.ROOT) : "";
+            String department = (empDetails != null && empDetails.getDepartment() != null) ? empDetails.getDepartment() : "";
+            String status = item.getStatus() != null ? item.getStatus() : "";
 
-            boolean matchesSearch = TextUtils.isEmpty(currentSearchQuery)
-                    || name.contains(currentSearchQuery)
-                    || code.contains(currentSearchQuery)
-                    || designation.contains(currentSearchQuery);
+            // 1. Employee Name
+            boolean matchesName = TextUtils.isEmpty(currentEmpNameFilter) || name.contains(currentEmpNameFilter);
 
-            boolean matchesDepartment = TextUtils.isEmpty(currentDepartmentFilter)
-                    || currentDepartmentFilter.equalsIgnoreCase("All Departments")
-                    || department.equalsIgnoreCase(currentDepartmentFilter);
+            // 2. Employee ID
+            boolean matchesId = TextUtils.isEmpty(currentEmpIdFilter) || code.contains(currentEmpIdFilter);
 
-            boolean matchesStatus = TextUtils.isEmpty(currentStatusFilter)
-                    || currentStatusFilter.equalsIgnoreCase("All")
-                    || status.equalsIgnoreCase(currentStatusFilter);
+            // 3. Designation
+            boolean matchesDesignation = TextUtils.isEmpty(currentDesignationFilter) || designation.contains(currentDesignationFilter);
 
-            if (matchesSearch && matchesDepartment && matchesStatus) {
+            // 4. Department
+            boolean matchesDepartment = TextUtils.isEmpty(currentDepartmentFilter) || currentDepartmentFilter.equalsIgnoreCase("All Departments") || currentDepartmentFilter.equalsIgnoreCase("All") || department.equalsIgnoreCase(currentDepartmentFilter);
+
+            // 5. Status (Alias Tolerant)
+            boolean matchesStatus = isStatusMatching(status, currentStatusFilter);
+
+            if (matchesName && matchesId && matchesDesignation && matchesDepartment && matchesStatus) {
                 result.add(item);
             }
         }
 
         filteredResignations.setValue(result);
+    }
+
+    private boolean isStatusMatching(@Nullable String rawStatus, @Nullable String filterStatus) {
+        if (TextUtils.isEmpty(filterStatus) || filterStatus.equalsIgnoreCase("All") || filterStatus.equalsIgnoreCase("All statuses")) {
+            return true;
+        }
+        if (rawStatus == null) return false;
+
+        String s = rawStatus.trim().toUpperCase(Locale.ROOT).replace(" ", "_").replace("-", "_");
+        String f = filterStatus.trim().toUpperCase(Locale.ROOT).replace(" ", "_").replace("-", "_");
+
+        if (s.equals(f)) return true;
+
+        switch (f) {
+            case "SUBMITTED":
+            case "PENDING":
+                return s.equals("SUBMITTED") || s.equals("PENDING") || s.equals("IN_REVIEW") || s.equals("APPLIED");
+
+            case "APPROVED":
+            case "APPROVE":
+                return s.equals("APPROVED") || s.equals("APPROVE") || s.equals("ACCEPTED");
+
+            case "REVOKE_REQUESTED":
+            case "REQUEST_REVOKE":
+                return s.equals("REVOKE_REQUESTED") || s.equals("REQUEST_REVOKE") || s.equals("REVOKEREQUESTED");
+
+            case "WITHDRAWN":
+            case "CANCELLED":
+            case "REVOKED":
+                return s.equals("WITHDRAWN") || s.equals("WITHDRAW") || s.equals("CANCELLED") || s.equals("CANCELED") || s.equals("REVOKED");
+
+            case "REJECTED":
+            case "REJECT":
+                return s.equals("REJECTED") || s.equals("REJECT");
+
+            case "CLEARANCE":
+            case "COMPLETED":
+                return s.equals("CLEARANCE") || s.equals("COMPLETED");
+
+            default:
+                return s.contains(f) || f.contains(s);
+        }
     }
 }

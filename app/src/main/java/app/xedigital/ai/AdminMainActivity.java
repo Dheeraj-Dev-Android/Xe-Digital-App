@@ -125,6 +125,9 @@ public class AdminMainActivity extends SecureBaseActivity {
     private int profileFetchAttempt = 0;
     private AlertDialog profileLoadingDialog;
 
+    // Lifecycle-managed call reference to prevent memory leaks and detached execution
+    private Call<UserDetailsResponse> userProfileCall;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -381,13 +384,23 @@ public class AdminMainActivity extends SecureBaseActivity {
             return;
         }
 
-        AdminAPIInterface apiService = AdminAPIClient.getInstance().getBase2();
-        Call<UserDetailsResponse> call = apiService.getUser("jwt " + authToken, userId);
+        // Cancel previous in-flight call if one exists
+        if (userProfileCall != null && !userProfileCall.isCanceled()) {
+            userProfileCall.cancel();
+        }
 
-        call.enqueue(new Callback<UserDetailsResponse>() {
+        AdminAPIInterface apiService = AdminAPIClient.getInstance().getBase2();
+        userProfileCall = apiService.getUser("jwt " + authToken, userId);
+
+        userProfileCall.enqueue(new Callback<UserDetailsResponse>() {
             @Override
             public void onResponse(@NonNull Call<UserDetailsResponse> call,
                                    @NonNull Response<UserDetailsResponse> response) {
+                // Prevent executing UI callbacks if the activity has been destroyed
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
                 if (response.isSuccessful()
                         && response.body() != null
                         && response.body().getData() != null
@@ -405,6 +418,11 @@ public class AdminMainActivity extends SecureBaseActivity {
 
             @Override
             public void onFailure(@NonNull Call<UserDetailsResponse> call, @NonNull Throwable t) {
+                // Ignore failure if the call was intentionally cancelled or the activity is finishing/destroyed
+                if (call.isCanceled() || isFinishing() || isDestroyed()) {
+                    return;
+                }
+
                 Log.e(TAG, "API failure: " + t.getMessage());
                 handleProfileFetchError();
             }
@@ -412,25 +430,48 @@ public class AdminMainActivity extends SecureBaseActivity {
     }
 
     private void bindUserToDrawer(UserDetailsResponse userDetails) {
-        SecurePrefManager preferences = SecurePrefManager.getInstance(this);
+        // Defensive lifecycle and null-safety check
+        if (isFinishing() || isDestroyed() || userDetails == null || userDetails.getData() == null) {
+            return;
+        }
+
         NavigationView navigationView = binding.adminNavView;
+        if (navigationView == null || navigationView.getHeaderCount() == 0) {
+            return;
+        }
+
         View headerView = navigationView.getHeaderView(0);
+        if (headerView == null) {
+            return;
+        }
 
         TextView nameText = headerView.findViewById(R.id.textView);
         TextView subtitleText = headerView.findViewById(R.id.subtitleText);
         ImageView profileImage = headerView.findViewById(R.id.imageView);
 
-        String firstName = userDetails.getData().getUser().getFirstname();
-        String lastName = userDetails.getData().getUser().getLastname();
+        if (userDetails.getData().getUser() != null) {
+            String firstName = userDetails.getData().getUser().getFirstname() != null ? userDetails.getData().getUser().getFirstname() : "";
+            String lastName = userDetails.getData().getUser().getLastname() != null ? userDetails.getData().getUser().getLastname() : "";
+            if (nameText != null) {
+                nameText.setText((firstName + " " + lastName).trim());
+            }
+            if (subtitleText != null) {
+                subtitleText.setText(userDetails.getData().getUser().getEmail());
+            }
+        }
 
-        nameText.setText(firstName + " " + lastName);
-        subtitleText.setText(userDetails.getData().getUser().getEmail());
-        preferences.putString("company_logo", userDetails.getData().getCompany().getLogo());
+        String companyLogo = null;
+        if (userDetails.getData().getCompany() != null) {
+            companyLogo = userDetails.getData().getCompany().getLogo();
+            SecurePrefManager.getInstance(this).putString("company_logo", companyLogo);
+        }
 
-        if (userDetails.getData() != null) {
+        // Safe Glide invocation checking Activity state and View existence
+        if (profileImage != null && !isFinishing() && !isDestroyed()) {
             Glide.with(this)
-                    .load(userDetails.getData().getCompany().getLogo())
+                    .load(companyLogo)
                     .placeholder(R.drawable.ic_profile_placeholder)
+                    .error(R.drawable.ic_profile_placeholder)
                     .into(profileImage);
         }
     }
@@ -466,6 +507,11 @@ public class AdminMainActivity extends SecureBaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // Cancel running API call to free resources and stop background delivery
+        if (userProfileCall != null && !userProfileCall.isCanceled()) {
+            userProfileCall.cancel();
+        }
+        dismissProfileLoadingDialog();
         unregisterNetworkReceiver();
     }
 

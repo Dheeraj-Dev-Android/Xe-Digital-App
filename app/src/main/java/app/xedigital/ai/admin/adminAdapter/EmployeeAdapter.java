@@ -1,22 +1,34 @@
 package app.xedigital.ai.admin.adminAdapter;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.text.Editable;
 import android.text.Html;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.method.LinkMovementMethod;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TableLayout;
+import android.widget.TableRow;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -26,10 +38,16 @@ import com.google.android.material.chip.Chip;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.textview.MaterialTextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.xedigital.ai.R;
 import app.xedigital.ai.admin.adminAPI.AdminAPIClient;
@@ -59,6 +77,16 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
 
     private static final String SHORT_LEAVE_ID = "6ab39a2abbe29c32b2003ed1";
     private static final String SHORT_LEAVE_NAME = "Short Leave";
+    private static final int TIMESHEET_PAGE_SIZE = 10;
+
+    private static final ThreadLocal<SimpleDateFormat> ISO_DATE_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+            sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return sdf;
+        }
+    };
 
     private final List<EmployeesItem> employeeList;
     private final Context context;
@@ -225,9 +253,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                                     if (item == null) continue;
                                     String id = item.getId();
                                     String name = item.getLeavetypeName();
-                                    boolean isShortLeave =
-                                            (SHORT_LEAVE_ID.equalsIgnoreCase(id))
-                                                    || (name != null && SHORT_LEAVE_NAME.equalsIgnoreCase(name.trim()));
+                                    boolean isShortLeave = (SHORT_LEAVE_ID.equalsIgnoreCase(id)) || (name != null && SHORT_LEAVE_NAME.equalsIgnoreCase(name.trim()));
                                     if (!isShortLeave) {
                                         filteredLeaveTypes.add(item);
                                     }
@@ -257,45 +283,25 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                                             if (r.isSuccessful() && r.body() != null) {
                                                 tvLeaveBalance.setText(r.body().getData().getCreditLeave() + " Leaves");
                                             } else {
-                                                new CustomAlertDialog(context)
-                                                        .setType(CustomAlertDialog.Type.ERROR)
-                                                        .setTitle("Leave Balance Error")
-                                                        .setMessage("Failed to fetch leave balance.")
-                                                        .setPositiveButton("OK", null)
-                                                        .show();
+                                                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Leave Balance Error").setMessage("Failed to fetch leave balance.").setPositiveButton("OK", null).show();
                                             }
                                         }
 
                                         @Override
                                         public void onFailure(@NonNull Call<LeaveBalanceResponse> c, @NonNull Throwable t) {
-                                            new CustomAlertDialog(context)
-                                                    .setType(CustomAlertDialog.Type.ERROR)
-                                                    .setTitle("API Error")
-                                                    .setMessage("Failed to fetch leave balance: " + t.getMessage())
-                                                    .setPositiveButton("OK", null)
-                                                    .show();
+                                            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("API Error").setMessage("Failed to fetch leave balance: " + t.getMessage()).setPositiveButton("OK", null).show();
                                         }
                                     });
                                 }
                             });
                         } else {
-                            new CustomAlertDialog(context)
-                                    .setType(CustomAlertDialog.Type.ERROR)
-                                    .setTitle("Error")
-                                    .setMessage("Failed to load leave types.")
-                                    .setPositiveButton("OK", null)
-                                    .show();
+                            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Failed to load leave types.").setPositiveButton("OK", null).show();
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<LeaveTypeResponse> call, @NonNull Throwable t) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.ERROR)
-                                .setTitle("Network Error")
-                                .setMessage("Could not load leave types: " + t.getMessage())
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Network Error").setMessage("Could not load leave types: " + t.getMessage()).setPositiveButton("OK", null).show();
                     }
                 });
 
@@ -326,84 +332,46 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
 
                 btnSubmit.setOnClickListener(view -> {
                     // ===== VALIDATION =====
-
                     String leaveTypeText = actLeaveType.getText() != null ? actLeaveType.getText().toString().trim() : "";
-                    if (TextUtils.isEmpty(leaveTypeText)
-                            || "Please select".equalsIgnoreCase(leaveTypeText)
-                            || TextUtils.isEmpty(selectedId)) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Please select a leave type.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                    if (TextUtils.isEmpty(leaveTypeText) || "Please select".equalsIgnoreCase(leaveTypeText) || TextUtils.isEmpty(selectedId)) {
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Please select a leave type.").setPositiveButton("OK", null).show();
                         return;
                     }
 
                     String calcTypeText = actCalculationType.getText() != null ? actCalculationType.getText().toString().trim() : "";
                     if (TextUtils.isEmpty(calcTypeText) || "Please select".equalsIgnoreCase(calcTypeText)) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Please select a calculation type.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Please select a calculation type.").setPositiveButton("OK", null).show();
                         return;
                     }
 
                     String input = etAssignedLeave.getText() != null ? etAssignedLeave.getText().toString().trim() : "";
                     if (TextUtils.isEmpty(input)) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Please enter the number of assigned leave.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Please enter the number of assigned leave.").setPositiveButton("OK", null).show();
                         return;
                     }
                     double assignedLeaveVal;
                     try {
                         assignedLeaveVal = Double.parseDouble(input);
                     } catch (NumberFormatException e) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Please enter a valid number for assigned leave.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Please enter a valid number for assigned leave.").setPositiveButton("OK", null).show();
                         return;
                     }
 
                     String total = etTotalLeave.getText() != null ? etTotalLeave.getText().toString().trim() : "";
                     if (TextUtils.isEmpty(total)) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Total leave calculation failed. Please re-check inputs.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Total leave calculation failed. Please re-check inputs.").setPositiveButton("OK", null).show();
                         return;
                     }
                     double totalLeaveVal;
                     try {
                         totalLeaveVal = Double.parseDouble(total);
                     } catch (NumberFormatException e) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.WARNING)
-                                .setTitle("Validation")
-                                .setMessage("Total leave calculation failed. Please re-check inputs.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.WARNING).setTitle("Validation").setMessage("Total leave calculation failed. Please re-check inputs.").setPositiveButton("OK", null).show();
                         return;
                     }
 
                     if (employee.getId() == null || employee.getId().trim().isEmpty()) {
-                        new CustomAlertDialog(context)
-                                .setType(CustomAlertDialog.Type.ERROR)
-                                .setTitle("Error")
-                                .setMessage("Employee ID is missing.")
-                                .setPositiveButton("OK", null)
-                                .show();
+                        new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Employee ID is missing.").setPositiveButton("OK", null).show();
                         return;
                     }
 
@@ -426,19 +394,9 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                             btnSubmit.setEnabled(true);
                             btnClose.setEnabled(true);
                             if (r.isSuccessful()) {
-                                new CustomAlertDialog(context)
-                                        .setType(CustomAlertDialog.Type.SUCCESS)
-                                        .setTitle("Success")
-                                        .setMessage("Leave assigned successfully.")
-                                        .setPositiveButton("OK", () -> dialog.dismiss())
-                                        .show();
+                                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.SUCCESS).setTitle("Success").setMessage("Leave assigned successfully.").setPositiveButton("OK", () -> dialog.dismiss()).show();
                             } else {
-                                new CustomAlertDialog(context)
-                                        .setType(CustomAlertDialog.Type.ERROR)
-                                        .setTitle("Error")
-                                        .setMessage("Failed to assign leave. Server returned code: " + r.code())
-                                        .setPositiveButton("OK", null)
-                                        .show();
+                                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Failed to assign leave. Server returned code: " + r.code()).setPositiveButton("OK", null).show();
                             }
                         }
 
@@ -446,12 +404,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                         public void onFailure(@NonNull Call<ResponseBody> c, @NonNull Throwable t) {
                             btnSubmit.setEnabled(true);
                             btnClose.setEnabled(true);
-                            new CustomAlertDialog(context)
-                                    .setType(CustomAlertDialog.Type.ERROR)
-                                    .setTitle("Network Error")
-                                    .setMessage("API call failed: " + t.getMessage())
-                                    .setPositiveButton("OK", null)
-                                    .show();
+                            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Network Error").setMessage("API call failed: " + t.getMessage()).setPositiveButton("OK", null).show();
                         }
                     });
                 });
@@ -464,7 +417,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 showLeaveDetailsBottomSheet(employee, finalDisplayName);
             });
 
-            // View Applied Leave [NEW]
+            // View Applied Leave
             if (sheetEmpAppliedLeave != null) {
                 sheetEmpAppliedLeave.setOnClickListener(btnView -> {
                     bottomSheet.dismiss();
@@ -472,7 +425,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 });
             }
 
-            // View Timesheet [NEW]
+            // View Timesheet
             if (sheetEmpTimesheet != null) {
                 sheetEmpTimesheet.setOnClickListener(btnView -> {
                     bottomSheet.dismiss();
@@ -515,29 +468,24 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         if (profileUrl != null && !profileUrl.trim().isEmpty()) {
             profileImage.setVisibility(View.VISIBLE);
             profileInitials.setVisibility(View.GONE);
-            Glide.with(context)
-                    .load(profileUrl)
-                    .placeholder(R.drawable.ic_person)
-                    .error(R.drawable.ic_person)
-                    .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
-                        @Override
-                        public boolean onLoadFailed(@androidx.annotation.Nullable com.bumptech.glide.load.engine.GlideException e, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
-                            profileImage.setVisibility(View.GONE);
-                            profileInitials.setVisibility(View.VISIBLE);
-                            profileInitials.setText(getInitials(displayName));
-                            GradientDrawable bg = new GradientDrawable();
-                            bg.setShape(GradientDrawable.OVAL);
-                            bg.setColor(getAvatarColor(displayName));
-                            profileInitials.setBackground(bg);
-                            return true;
-                        }
+            Glide.with(context).load(profileUrl).placeholder(R.drawable.ic_person).error(R.drawable.ic_person).listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                @Override
+                public boolean onLoadFailed(@androidx.annotation.Nullable com.bumptech.glide.load.engine.GlideException e, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
+                    profileImage.setVisibility(View.GONE);
+                    profileInitials.setVisibility(View.VISIBLE);
+                    profileInitials.setText(getInitials(displayName));
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setShape(GradientDrawable.OVAL);
+                    bg.setColor(getAvatarColor(displayName));
+                    profileInitials.setBackground(bg);
+                    return true;
+                }
 
-                        @Override
-                        public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
-                            return false;
-                        }
-                    })
-                    .into(profileImage);
+                @Override
+                public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
+                    return false;
+                }
+            }).into(profileImage);
         } else {
             profileImage.setVisibility(View.GONE);
             profileInitials.setVisibility(View.VISIBLE);
@@ -570,8 +518,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         ((MaterialTextView) sheetView.findViewById(R.id.detailsField_joiningDate)).setText(safeDate(employee.getJoiningDate()));
 
         String shiftText = "N/A";
-        if (employee.getShift() != null
-                && employee.getShift().getName() != null && !employee.getShift().getName().trim().isEmpty()) {
+        if (employee.getShift() != null && employee.getShift().getName() != null && !employee.getShift().getName().trim().isEmpty()) {
             String sName = employee.getShift().getName().trim();
             String sStart = employee.getShift().getStartTime();
             String sEnd = employee.getShift().getEndTime();
@@ -639,12 +586,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
 
     private void showLeaveDetailsBottomSheet(EmployeesItem employee, String displayName) {
         if (employee == null || employee.getId() == null || employee.getId().trim().isEmpty()) {
-            new CustomAlertDialog(context)
-                    .setType(CustomAlertDialog.Type.ERROR)
-                    .setTitle("Error")
-                    .setMessage("Employee ID is missing.")
-                    .setPositiveButton("OK", null)
-                    .show();
+            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Employee ID is missing.").setPositiveButton("OK", null).show();
             return;
         }
 
@@ -664,23 +606,13 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                     }
                     renderLeaveDetailsSheet(employee, displayName, leaves);
                 } else {
-                    new CustomAlertDialog(context)
-                            .setType(CustomAlertDialog.Type.ERROR)
-                            .setTitle("Error")
-                            .setMessage("Failed to load leave details. Server returned code: " + response.code())
-                            .setPositiveButton("OK", null)
-                            .show();
+                    new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Failed to load leave details. Server returned code: " + response.code()).setPositiveButton("OK", null).show();
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EmployeeLeaveResponse> call, @NonNull Throwable t) {
-                new CustomAlertDialog(context)
-                        .setType(CustomAlertDialog.Type.ERROR)
-                        .setTitle("Network Error")
-                        .setMessage("Could not load leave details: " + t.getMessage())
-                        .setPositiveButton("OK", null)
-                        .show();
+                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Network Error").setMessage("Could not load leave details: " + t.getMessage()).setPositiveButton("OK", null).show();
             }
         });
     }
@@ -700,7 +632,6 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         String empCode = employee.getEmployeeCode();
         tvEmpCodeBadge.setText((empCode != null && !empCode.trim().isEmpty()) ? empCode : "N/A");
 
-        // Hide loading immediately since data is already fetched before showing sheet
         loadingView.setVisibility(View.GONE);
 
         if (leaves == null || leaves.isEmpty()) {
@@ -766,16 +697,11 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         sheet.show();
     }
 
-    // ========================= NEW: View Applied Leaves =========================
+    // ========================= View Applied Leaves =========================
 
     private void fetchAndShowAppliedLeaves(EmployeesItem employee, String displayName) {
         if (employee == null || employee.getId() == null || employee.getId().trim().isEmpty()) {
-            new CustomAlertDialog(context)
-                    .setType(CustomAlertDialog.Type.ERROR)
-                    .setTitle("Error")
-                    .setMessage("Employee ID is missing.")
-                    .setPositiveButton("OK", null)
-                    .show();
+            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Employee ID is missing.").setPositiveButton("OK", null).show();
             return;
         }
 
@@ -795,23 +721,13 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                     }
                     renderAppliedLeavesSheet(employee, displayName, appliedLeaves);
                 } else {
-                    new CustomAlertDialog(context)
-                            .setType(CustomAlertDialog.Type.ERROR)
-                            .setTitle("Error")
-                            .setMessage("Failed to load applied leaves. Server returned code: " + response.code())
-                            .setPositiveButton("OK", null)
-                            .show();
+                    new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Failed to load applied leaves. Server returned code: " + response.code()).setPositiveButton("OK", null).show();
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EmployeeAppliedLeaveResponse> call, @NonNull Throwable t) {
-                new CustomAlertDialog(context)
-                        .setType(CustomAlertDialog.Type.ERROR)
-                        .setTitle("Network Error")
-                        .setMessage("Could not load applied leaves: " + t.getMessage())
-                        .setPositiveButton("OK", null)
-                        .show();
+                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Network Error").setMessage("Could not load applied leaves: " + t.getMessage()).setPositiveButton("OK", null).show();
             }
         });
     }
@@ -867,8 +783,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 // Leave type name
                 String leaveName = item.getLeaveName();
                 if (leaveName == null || leaveName.trim().isEmpty()) {
-                    if (item.getLeavetype() != null && item.getLeavetype().getLeavetypeName() != null
-                            && !item.getLeavetype().getLeavetypeName().trim().isEmpty()) {
+                    if (item.getLeavetype() != null && item.getLeavetype().getLeavetypeName() != null && !item.getLeavetype().getLeavetypeName().trim().isEmpty()) {
                         leaveName = item.getLeavetype().getLeavetypeName().trim();
                     } else {
                         leaveName = "N/A";
@@ -906,7 +821,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 // From date
                 tvFromDate.setText(safeDate(item.getFromDate()));
 
-                // To date (may be Object or null)
+                // To date
                 String toDateStr = null;
                 Object toDateObj = item.getToDate();
                 if (toDateObj instanceof String) {
@@ -921,8 +836,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 // Short leave times
                 String shortStart = item.getShortLeaveStartTime();
                 String shortEnd = item.getShortLeaveEndTime();
-                boolean hasShortTimes = (shortStart != null && !shortStart.trim().isEmpty())
-                        || (shortEnd != null && !shortEnd.trim().isEmpty());
+                boolean hasShortTimes = (shortStart != null && !shortStart.trim().isEmpty()) || (shortEnd != null && !shortEnd.trim().isEmpty());
                 if (hasShortTimes) {
                     shortLeaveSection.setVisibility(View.VISIBLE);
                     tvShortStart.setText((shortStart != null && !shortStart.trim().isEmpty()) ? shortStart.trim() : "N/A");
@@ -961,9 +875,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 // Approval section
                 String approvedBy = item.getApprovedByName();
                 String approvedDateRaw = item.getApprovedDate();
-                boolean validApprovedDate = approvedDateRaw != null
-                        && !approvedDateRaw.trim().isEmpty()
-                        && !approvedDateRaw.startsWith("1900");
+                boolean validApprovedDate = approvedDateRaw != null && !approvedDateRaw.trim().isEmpty() && !approvedDateRaw.startsWith("1900");
                 boolean hasApprover = approvedBy != null && !approvedBy.trim().isEmpty();
 
                 if (hasApprover || validApprovedDate) {
@@ -989,16 +901,11 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         sheet.show();
     }
 
-    // ========================= NEW: View Timesheet =========================
+    // ========================= View Timesheet with Top Fixed Pagination =========================
 
     private void fetchAndShowTimesheet(EmployeesItem employee, String displayName) {
         if (employee == null || employee.getId() == null || employee.getId().trim().isEmpty()) {
-            new CustomAlertDialog(context)
-                    .setType(CustomAlertDialog.Type.ERROR)
-                    .setTitle("Error")
-                    .setMessage("Employee ID is missing.")
-                    .setPositiveButton("OK", null)
-                    .show();
+            new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Employee ID is missing.").setPositiveButton("OK", null).show();
             return;
         }
 
@@ -1018,23 +925,13 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                     }
                     renderTimesheetSheet(employee, displayName, dcrList);
                 } else {
-                    new CustomAlertDialog(context)
-                            .setType(CustomAlertDialog.Type.ERROR)
-                            .setTitle("Error")
-                            .setMessage("Failed to load timesheet. Server returned code: " + response.code())
-                            .setPositiveButton("OK", null)
-                            .show();
+                    new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Error").setMessage("Failed to load timesheet. Server returned code: " + response.code()).setPositiveButton("OK", null).show();
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<EmployeeTimesheetResponse> call, @NonNull Throwable t) {
-                new CustomAlertDialog(context)
-                        .setType(CustomAlertDialog.Type.ERROR)
-                        .setTitle("Network Error")
-                        .setMessage("Could not load timesheet: " + t.getMessage())
-                        .setPositiveButton("OK", null)
-                        .show();
+                new CustomAlertDialog(context).setType(CustomAlertDialog.Type.ERROR).setTitle("Network Error").setMessage("Could not load timesheet: " + t.getMessage()).setPositiveButton("OK", null).show();
             }
         });
     }
@@ -1048,6 +945,12 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         MaterialTextView tvEmpCodeBadge = sheetView.findViewById(R.id.timesheetEmployeeCodeBadge);
         View emptyView = sheetView.findViewById(R.id.timesheetEmptyView);
         ViewGroup container = sheetView.findViewById(R.id.timesheetContainer);
+        NestedScrollView scrollView = sheetView.findViewById(R.id.timesheetScrollView);
+
+        LinearLayout paginationBar = sheetView.findViewById(R.id.timesheetPaginationBar);
+        MaterialButton btnPrev = sheetView.findViewById(R.id.btnTimesheetPrev);
+        MaterialButton btnNext = sheetView.findViewById(R.id.btnTimesheetNext);
+        MaterialTextView tvIndicator = sheetView.findViewById(R.id.tvTimesheetPageIndicator);
 
         tvEmpName.setText(displayName != null && !displayName.trim().isEmpty() ? displayName : "N/A");
         String empCode = (employee != null) ? employee.getEmployeeCode() : null;
@@ -1056,108 +959,397 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         if (dcrList == null || dcrList.isEmpty()) {
             emptyView.setVisibility(View.VISIBLE);
             container.setVisibility(View.GONE);
+            if (paginationBar != null) paginationBar.setVisibility(View.GONE);
         } else {
             emptyView.setVisibility(View.GONE);
             container.setVisibility(View.VISIBLE);
-            container.removeAllViews();
+            if (paginationBar != null) paginationBar.setVisibility(View.VISIBLE);
 
             LayoutInflater inflater = LayoutInflater.from(context);
-            for (EmployeeDcrItem item : dcrList) {
-                if (item == null) continue;
+            final int totalCount = dcrList.size();
+            final int totalPages = (int) Math.ceil((double) totalCount / TIMESHEET_PAGE_SIZE);
+            final int[] currentPage = {0};
 
-                View card = inflater.inflate(R.layout.item_timesheet_card, container, false);
+            // Page Render Function
+            Runnable loadCurrentPage = new Runnable() {
+                @Override
+                public void run() {
+                    container.removeAllViews();
 
-                MaterialTextView tvDate = card.findViewById(R.id.timesheetDate);
-                MaterialTextView tvDurationBadge = card.findViewById(R.id.timesheetDurationBadge);
-                MaterialTextView tvInTime = card.findViewById(R.id.timesheetInTime);
-                MaterialTextView tvOutTime = card.findViewById(R.id.timesheetOutTime);
-                View reportSection = card.findViewById(R.id.timesheetReportSection);
-                MaterialTextView tvTodayReport = card.findViewById(R.id.timesheetTodayReport);
-                View outcomeSection = card.findViewById(R.id.timesheetOutcomeSection);
-                MaterialTextView tvOutcome = card.findViewById(R.id.timesheetOutcome);
-                View feelingSection = card.findViewById(R.id.timesheetFeelingSection);
-                MaterialTextView tvFeeling = card.findViewById(R.id.timesheetFeeling);
-                View planSection = card.findViewById(R.id.timesheetPlanSection);
-                MaterialTextView tvPlan = card.findViewById(R.id.timesheetTomorrowPlan);
-                MaterialTextView tvReportingMgr = card.findViewById(R.id.timesheetReportingManager);
+                    int startIndex = currentPage[0] * TIMESHEET_PAGE_SIZE;
+                    int endIndex = Math.min(startIndex + TIMESHEET_PAGE_SIZE, totalCount);
 
-                // DCR date
-                tvDate.setText(safeDate(item.getDcrDate()));
+                    for (int i = startIndex; i < endIndex; i++) {
+                        EmployeeDcrItem item = dcrList.get(i);
+                        if (item == null) continue;
 
-                // In/Out time (ISO datetime -> extract time)
-                String inRaw = item.getInTime();
-                String outRaw = item.getOutTime();
-                String inTimeStr = extractTimeSafe(inRaw);
-                String outTimeStr = extractTimeSafe(outRaw);
-                tvInTime.setText(inTimeStr);
-                tvOutTime.setText(outTimeStr);
+                        View card = createTimesheetCard(inflater, container, item);
+                        container.addView(card);
+                    }
 
-                // Duration badge (best-effort; if both are present and parseable)
-                String duration = computeDuration(inRaw, outRaw);
-                if (duration != null && !duration.isEmpty()) {
-                    tvDurationBadge.setVisibility(View.VISIBLE);
-                    tvDurationBadge.setText(duration);
-                } else {
-                    tvDurationBadge.setVisibility(View.GONE);
+                    // Update Top Indicator
+                    if (tvIndicator != null) {
+                        String indicatorText = "Showing " + (startIndex + 1) + " - " + endIndex + " of " + totalCount + " records";
+                        tvIndicator.setText(indicatorText);
+                    }
+
+                    // Enable/Disable Prev & Next
+                    if (btnPrev != null) {
+                        btnPrev.setEnabled(currentPage[0] > 0);
+                        btnPrev.setAlpha(currentPage[0] > 0 ? 1.0f : 0.4f);
+                    }
+                    if (btnNext != null) {
+                        boolean hasNext = currentPage[0] < totalPages - 1;
+                        btnNext.setEnabled(hasNext);
+                        btnNext.setAlpha(hasNext ? 1.0f : 0.4f);
+                    }
+
+                    // Reset scroll position to top
+                    if (scrollView != null) {
+                        scrollView.scrollTo(0, 0);
+                    }
                 }
+            };
 
-                // Today's report (may contain HTML)
-                String todayReport = item.getTodayReport();
-                if (todayReport != null && !todayReport.trim().isEmpty()) {
-                    reportSection.setVisibility(View.VISIBLE);
-                    tvTodayReport.setText(safeHtml(todayReport));
-                } else {
-                    reportSection.setVisibility(View.GONE);
-                }
-
-                // Outcome (may contain HTML)
-                String outcome = item.getOutcome();
-                if (outcome != null && !outcome.trim().isEmpty()) {
-                    outcomeSection.setVisibility(View.VISIBLE);
-                    tvOutcome.setText(safeHtml(outcome));
-                } else {
-                    outcomeSection.setVisibility(View.GONE);
-                }
-
-                // Today's feeling
-                String feeling = item.getTodayFeeling();
-                if (feeling != null && !feeling.trim().isEmpty()) {
-                    feelingSection.setVisibility(View.VISIBLE);
-                    tvFeeling.setText(safeHtml(feeling));
-                } else {
-                    feelingSection.setVisibility(View.GONE);
-                }
-
-                // Tomorrow's plan (may contain HTML)
-                String plan = item.getTommarowPlan();
-                if (plan != null && !plan.trim().isEmpty()) {
-                    planSection.setVisibility(View.VISIBLE);
-                    tvPlan.setText(safeHtml(plan));
-                } else {
-                    planSection.setVisibility(View.GONE);
-                }
-
-                // Reporting manager
-                String rFirst = item.getReportingManagerFirstName();
-                String rLast = item.getReportingManagerLastName();
-                StringBuilder rb = new StringBuilder();
-                if (rFirst != null && !rFirst.trim().isEmpty() && !"NA".equalsIgnoreCase(rFirst.trim())) {
-                    rb.append(rFirst.trim());
-                }
-                if (rLast != null && !rLast.trim().isEmpty() && !"NA".equalsIgnoreCase(rLast.trim())) {
-                    if (rb.length() > 0) rb.append(" ");
-                    rb.append(rLast.trim());
-                }
-                tvReportingMgr.setText(rb.length() > 0 ? rb.toString() : "N/A");
-
-                container.addView(card);
+            // Previous Button Handler
+            if (btnPrev != null) {
+                btnPrev.setOnClickListener(v -> {
+                    if (currentPage[0] > 0) {
+                        currentPage[0]--;
+                        loadCurrentPage.run();
+                    }
+                });
             }
+
+            // Next Button Handler
+            if (btnNext != null) {
+                btnNext.setOnClickListener(v -> {
+                    if (currentPage[0] < totalPages - 1) {
+                        currentPage[0]++;
+                        loadCurrentPage.run();
+                    }
+                });
+            }
+
+            // Load Initial Page (Page 1)
+            loadCurrentPage.run();
         }
 
         sheet.show();
     }
 
-    // ========================= Helpers (new) =========================
+    private View createTimesheetCard(LayoutInflater inflater, ViewGroup parent, EmployeeDcrItem item) {
+        View card = inflater.inflate(R.layout.item_timesheet_card, parent, false);
+
+        MaterialTextView tvDate = card.findViewById(R.id.timesheetDate);
+        MaterialTextView tvDurationBadge = card.findViewById(R.id.timesheetDurationBadge);
+        MaterialTextView tvInTime = card.findViewById(R.id.timesheetInTime);
+        MaterialTextView tvOutTime = card.findViewById(R.id.timesheetOutTime);
+        LinearLayout reportSection = card.findViewById(R.id.timesheetReportSection);
+        MaterialTextView tvTodayReport = card.findViewById(R.id.timesheetTodayReport);
+        LinearLayout outcomeSection = card.findViewById(R.id.timesheetOutcomeSection);
+        MaterialTextView tvOutcome = card.findViewById(R.id.timesheetOutcome);
+        LinearLayout feelingSection = card.findViewById(R.id.timesheetFeelingSection);
+        MaterialTextView tvFeeling = card.findViewById(R.id.timesheetFeeling);
+        LinearLayout planSection = card.findViewById(R.id.timesheetPlanSection);
+        MaterialTextView tvPlan = card.findViewById(R.id.timesheetTomorrowPlan);
+        MaterialTextView tvReportingMgr = card.findViewById(R.id.timesheetReportingManager);
+
+        // DCR date
+        tvDate.setText(safeDate(item.getDcrDate()));
+
+        // In/Out time
+        String inRaw = item.getInTime();
+        String outRaw = item.getOutTime();
+        String inTimeStr = extractTimeSafe(inRaw);
+        String outTimeStr = extractTimeSafe(outRaw);
+        tvInTime.setText(inTimeStr);
+        tvOutTime.setText(outTimeStr);
+
+        // Duration badge
+        String duration = computeDuration(inRaw, outRaw);
+        if (duration != null && !duration.isEmpty()) {
+            tvDurationBadge.setVisibility(View.VISIBLE);
+            tvDurationBadge.setText(duration);
+        } else {
+            tvDurationBadge.setVisibility(View.GONE);
+        }
+
+        // Rich HTML Rendering for sections (Lists, Tables, Spans)
+        renderRichHtmlSection(reportSection, tvTodayReport, item.getTodayReport());
+        renderRichHtmlSection(outcomeSection, tvOutcome, item.getOutcome());
+        renderRichHtmlSection(feelingSection, tvFeeling, item.getTodayFeeling());
+        renderRichHtmlSection(planSection, tvPlan, item.getTommarowPlan());
+
+        // Reporting manager
+        String rFirst = item.getReportingManagerFirstName();
+        String rLast = item.getReportingManagerLastName();
+        StringBuilder rb = new StringBuilder();
+        if (rFirst != null && !rFirst.trim().isEmpty() && !"NA".equalsIgnoreCase(rFirst.trim())) {
+            rb.append(rFirst.trim());
+        }
+        if (rLast != null && !rLast.trim().isEmpty() && !"NA".equalsIgnoreCase(rLast.trim())) {
+            if (rb.length() > 0) rb.append(" ");
+            rb.append(rLast.trim());
+        }
+        tvReportingMgr.setText(rb.length() > 0 ? rb.toString() : "N/A");
+
+        return card;
+    }
+
+    // ========================= Rich HTML & Table Parsing =========================
+
+    private void renderRichHtmlSection(LinearLayout sectionLayout, MaterialTextView defaultTextView, String html) {
+        if (html == null || html.trim().isEmpty() || "NA".equalsIgnoreCase(html.trim()) || "N/A".equalsIgnoreCase(html.trim())) {
+            sectionLayout.setVisibility(View.GONE);
+            return;
+        }
+
+        // Clean dynamic tables from previous view recycling
+        while (sectionLayout.getChildCount() > 2) {
+            sectionLayout.removeViewAt(2);
+        }
+
+        String trimmed = html.trim();
+        if (containsTable(trimmed)) {
+            sectionLayout.setVisibility(View.VISIBLE);
+            renderTableAndTextContent(sectionLayout, defaultTextView, trimmed);
+        } else {
+            CharSequence formattedSpanned = formatHtmlWithLists(trimmed);
+            if (TextUtils.isEmpty(formattedSpanned)) {
+                sectionLayout.setVisibility(View.GONE);
+            } else {
+                sectionLayout.setVisibility(View.VISIBLE);
+                defaultTextView.setVisibility(View.VISIBLE);
+                defaultTextView.setText(formattedSpanned);
+                defaultTextView.setMovementMethod(LinkMovementMethod.getInstance());
+            }
+        }
+    }
+
+    private boolean containsTable(String html) {
+        if (html == null) return false;
+        String lower = html.toLowerCase(Locale.US);
+        return lower.contains("<table") && lower.contains("</table>");
+    }
+
+    private void renderTableAndTextContent(LinearLayout sectionLayout, MaterialTextView defaultTextView, String html) {
+        Pattern tablePattern = Pattern.compile("(?i)<table[^>]*>(.*?)</table>", Pattern.DOTALL);
+        Matcher matcher = tablePattern.matcher(html);
+
+        int lastIndex = 0;
+        boolean isFirstText = true;
+
+        while (matcher.find()) {
+            int start = matcher.start();
+            int end = matcher.end();
+
+            // Text before table
+            if (start > lastIndex) {
+                String textBefore = html.substring(lastIndex, start).trim();
+                CharSequence spanned = formatHtmlWithLists(textBefore);
+                if (!TextUtils.isEmpty(spanned)) {
+                    if (isFirstText) {
+                        defaultTextView.setVisibility(View.VISIBLE);
+                        defaultTextView.setText(spanned);
+                        defaultTextView.setMovementMethod(LinkMovementMethod.getInstance());
+                        isFirstText = false;
+                    } else {
+                        MaterialTextView extraTv = createExtraTextView(spanned);
+                        sectionLayout.addView(extraTv);
+                    }
+                }
+            }
+
+            // Table view
+            String fullTableHtml = matcher.group(0);
+            View tableView = buildNativeTableView(fullTableHtml);
+            sectionLayout.addView(tableView);
+
+            lastIndex = end;
+        }
+
+        // Trailing text after table
+        if (lastIndex < html.length()) {
+            String textAfter = html.substring(lastIndex).trim();
+            CharSequence spanned = formatHtmlWithLists(textAfter);
+            if (!TextUtils.isEmpty(spanned)) {
+                if (isFirstText) {
+                    defaultTextView.setVisibility(View.VISIBLE);
+                    defaultTextView.setText(spanned);
+                    defaultTextView.setMovementMethod(LinkMovementMethod.getInstance());
+                } else {
+                    MaterialTextView extraTv = createExtraTextView(spanned);
+                    sectionLayout.addView(extraTv);
+                }
+            }
+        }
+
+        if (isFirstText) {
+            defaultTextView.setVisibility(View.GONE);
+        }
+    }
+
+    private View buildNativeTableView(String tableHtml) {
+        HorizontalScrollView scrollView = new HorizontalScrollView(context);
+        scrollView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scrollView.setHorizontalScrollBarEnabled(true);
+
+        TableLayout tableLayout = new TableLayout(context);
+        tableLayout.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tableLayout.setStretchAllColumns(true);
+
+        GradientDrawable tableBg = new GradientDrawable();
+        tableBg.setShape(GradientDrawable.RECTANGLE);
+        tableBg.setCornerRadius(dpToPx(8));
+        tableBg.setColor(ContextCompat.getColor(context, R.color.surface_white));
+        tableBg.setStroke(dpToPx(1), ContextCompat.getColor(context, R.color.divider));
+        tableLayout.setBackground(tableBg);
+        tableLayout.setPadding(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2));
+
+        Pattern rowPattern = Pattern.compile("(?i)<tr[^>]*>(.*?)</tr>", Pattern.DOTALL);
+        Matcher rowMatcher = rowPattern.matcher(tableHtml);
+
+        int rowIndex = 0;
+        while (rowMatcher.find()) {
+            String rowContent = rowMatcher.group(1);
+            TableRow tableRow = new TableRow(context);
+            tableRow.setLayoutParams(new TableLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            Pattern cellPattern = Pattern.compile("(?i)<(th|td)[^>]*>(.*?)</\\1>", Pattern.DOTALL);
+            Matcher cellMatcher = cellPattern.matcher(rowContent);
+
+            List<String> cellContents = new ArrayList<>();
+            List<Boolean> isHeaderList = new ArrayList<>();
+            while (cellMatcher.find()) {
+                isHeaderList.add("th".equalsIgnoreCase(cellMatcher.group(1)));
+                cellContents.add(cellMatcher.group(2));
+            }
+
+            boolean isRowHeader = (rowIndex == 0 && isHeaderList.contains(true)) || !isHeaderList.contains(false);
+
+            if (isRowHeader) {
+                tableRow.setBackgroundColor(0x141E88E5);
+            } else {
+                tableRow.setBackgroundColor(rowIndex % 2 == 1 ? 0x05000000 : 0x00000000);
+            }
+
+            for (int c = 0; c < cellContents.size(); c++) {
+                boolean isHeader = isHeaderList.get(c) || isRowHeader;
+                View cellView = createTableCell(cellContents.get(c), isHeader);
+                tableRow.addView(cellView);
+            }
+
+            tableLayout.addView(tableRow);
+            rowIndex++;
+        }
+
+        scrollView.addView(tableLayout);
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dpToPx(4), 0, dpToPx(4));
+        container.setLayoutParams(lp);
+        container.addView(scrollView);
+
+        return container;
+    }
+
+    private View createTableCell(String rawHtml, boolean isHeader) {
+        MaterialTextView cell = new MaterialTextView(context);
+        cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, isHeader ? 11 : 12);
+        cell.setTextColor(ContextCompat.getColor(context, isHeader ? R.color.text_primary : R.color.text_secondary));
+        if (isHeader) {
+            cell.setTypeface(null, Typeface.BOLD);
+        }
+        cell.setPadding(dpToPx(10), dpToPx(8), dpToPx(10), dpToPx(8));
+        cell.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+
+        CharSequence formatted = formatHtmlWithLists(rawHtml != null ? rawHtml.trim() : "");
+        cell.setText(formatted.length() > 0 ? formatted : "-");
+        cell.setMovementMethod(LinkMovementMethod.getInstance());
+
+        TableRow.LayoutParams params = new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, dpToPx(1), dpToPx(1));
+        cell.setLayoutParams(params);
+        return cell;
+    }
+
+    private MaterialTextView createExtraTextView(CharSequence text) {
+        MaterialTextView tv = new MaterialTextView(context);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dpToPx(4), 0, dpToPx(4));
+        tv.setLayoutParams(lp);
+        tv.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tv.setText(text);
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
+        return tv;
+    }
+
+    private CharSequence formatHtmlWithLists(String rawHtml) {
+        if (rawHtml == null || rawHtml.trim().isEmpty()) return "";
+        String processed = rawHtml.trim();
+
+        // 1. Process Ordered Lists <ol> ... </ol>
+        Pattern olPattern = Pattern.compile("(?i)<ol[^>]*>(.*?)</ol>", Pattern.DOTALL);
+        Matcher olMatcher = olPattern.matcher(processed);
+        StringBuffer olSb = new StringBuffer();
+        while (olMatcher.find()) {
+            String olContent = olMatcher.group(1);
+            Pattern liPattern = Pattern.compile("(?i)<li[^>]*>(.*?)</li>", Pattern.DOTALL);
+            Matcher liMatcher = liPattern.matcher(olContent);
+            StringBuilder numberedList = new StringBuilder();
+            int index = 1;
+            while (liMatcher.find()) {
+                String itemText = liMatcher.group(1).trim();
+                numberedList.append("<p><b>").append(index).append(". </b>").append(itemText).append("</p>");
+                index++;
+            }
+            olMatcher.appendReplacement(olSb, Matcher.quoteReplacement(numberedList.toString()));
+        }
+        olMatcher.appendTail(olSb);
+        processed = olSb.toString();
+
+        // 2. Process Unordered Lists <ul> ... </ul>
+        Pattern ulPattern = Pattern.compile("(?i)<ul[^>]*>(.*?)</ul>", Pattern.DOTALL);
+        Matcher ulMatcher = ulPattern.matcher(processed);
+        StringBuffer ulSb = new StringBuffer();
+        while (ulMatcher.find()) {
+            String ulContent = ulMatcher.group(1);
+            Pattern liPattern = Pattern.compile("(?i)<li[^>]*>(.*?)</li>", Pattern.DOTALL);
+            Matcher liMatcher = liPattern.matcher(ulContent);
+            StringBuilder bulletList = new StringBuilder();
+            while (liMatcher.find()) {
+                String itemText = liMatcher.group(1).trim();
+                bulletList.append("<p>&#8226; ").append(itemText).append("</p>");
+            }
+            ulMatcher.appendReplacement(ulSb, Matcher.quoteReplacement(bulletList.toString()));
+        }
+        ulMatcher.appendTail(ulSb);
+        processed = ulSb.toString();
+
+        // 3. Render Spanned output
+        Spanned spanned;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            spanned = Html.fromHtml(processed, Html.FROM_HTML_MODE_COMPACT);
+        } else {
+            spanned = Html.fromHtml(processed);
+        }
+
+        return trimTrailingSpanned(spanned);
+    }
+
+    private CharSequence trimTrailingSpanned(CharSequence source) {
+        if (source == null) return "";
+        int i = source.length();
+        while (--i >= 0 && Character.isWhitespace(source.charAt(i))) {
+        }
+        return source.subSequence(0, i + 1);
+    }
+
+    // ========================= Helpers =========================
 
     private int getStatusColor(String status) {
         int colorRes;
@@ -1177,20 +1369,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
                 colorRes = R.color.default_status_color;
             }
         }
-        return androidx.core.content.ContextCompat.getColor(context, colorRes);
-    }
-
-    private CharSequence safeHtml(String html) {
-        if (html == null) return "";
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT).toString().trim();
-            } else {
-                return Html.fromHtml(html).toString().trim();
-            }
-        } catch (Exception e) {
-            return html;
-        }
+        return ContextCompat.getColor(context, colorRes);
     }
 
     private String extractTimeSafe(String isoString) {
@@ -1207,17 +1386,17 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
     private String computeDuration(String inIso, String outIso) {
         if (inIso == null || outIso == null) return null;
         try {
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US);
-            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-            java.util.Date inDate = sdf.parse(inIso);
-            java.util.Date outDate = sdf.parse(outIso);
+            SimpleDateFormat sdf = ISO_DATE_FORMAT.get();
+            if (sdf == null) return null;
+            Date inDate = sdf.parse(inIso.trim());
+            Date outDate = sdf.parse(outIso.trim());
             if (inDate == null || outDate == null) return null;
             long diffMs = outDate.getTime() - inDate.getTime();
             if (diffMs <= 0) return null;
             long totalMinutes = diffMs / (60 * 1000);
             long hours = totalMinutes / 60;
             long mins = totalMinutes % 60;
-            return hours + "h " + String.format(java.util.Locale.US, "%02d", mins) + "m";
+            return hours + "h " + String.format(Locale.US, "%02d", mins) + "m";
         } catch (Exception e) {
             return null;
         }
@@ -1233,11 +1412,9 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         return (int) (dp * context.getResources().getDisplayMetrics().density);
     }
 
-    // ========================= Existing helpers (unchanged) =========================
-
     private int getLeaveTypeColor(String leaveTypeName) {
         if (leaveTypeName == null) {
-            return androidx.core.content.ContextCompat.getColor(context, R.color.accent_employee);
+            return ContextCompat.getColor(context, R.color.accent_employee);
         }
         String n = leaveTypeName.trim().toLowerCase();
         int colorRes;
@@ -1260,7 +1437,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         } else {
             colorRes = R.color.accent_employee;
         }
-        return androidx.core.content.ContextCompat.getColor(context, colorRes);
+        return ContextCompat.getColor(context, colorRes);
     }
 
     private int getBalanceColor(double balance) {
@@ -1272,7 +1449,7 @@ public class EmployeeAdapter extends RecyclerView.Adapter<EmployeeAdapter.Employ
         } else {
             colorRes = R.color.error_color;
         }
-        return androidx.core.content.ContextCompat.getColor(context, colorRes);
+        return ContextCompat.getColor(context, colorRes);
     }
 
     private String safe(String value) {

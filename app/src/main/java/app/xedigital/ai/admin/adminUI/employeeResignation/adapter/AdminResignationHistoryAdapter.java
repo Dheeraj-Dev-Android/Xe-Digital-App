@@ -132,16 +132,28 @@ public class AdminResignationHistoryAdapter extends RecyclerView.Adapter<AdminRe
 
         private String formatDateTime(String rawDate) {
             if (rawDate == null || rawDate.trim().isEmpty()) return "N/A";
-            try {
-                SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-                parser.setTimeZone(TimeZone.getTimeZone("UTC"));
-                Date date = parser.parse(rawDate);
-                if (date != null) {
-                    SimpleDateFormat formatter = new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault());
-                    return formatter.format(date);
+
+            String[] parsePatterns = new String[]{
+                    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                    "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                    "yyyy-MM-dd'T'HH:mm:ssXXX",
+                    "yyyy-MM-dd HH:mm:ss"
+            };
+
+            for (String pattern : parsePatterns) {
+                try {
+                    SimpleDateFormat parser = new SimpleDateFormat(pattern, Locale.US);
+                    parser.setTimeZone(TimeZone.getTimeZone("UTC"));
+                    Date date = parser.parse(rawDate);
+                    if (date != null) {
+                        SimpleDateFormat formatter = new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault());
+                        return formatter.format(date);
+                    }
+                } catch (ParseException ignored) {
                 }
-            } catch (ParseException ignored) {
             }
+
             return rawDate;
         }
 

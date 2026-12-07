@@ -68,11 +68,61 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginHorizontal="20dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="2dp"
         android:background="@color/divider" />
+
+    <!-- Fixed Top Pagination Bar -->
+    <LinearLayout
+        android:id="@+id/timesheetPaginationBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTimesheetPrev"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="◀ Prev"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tvTimesheetPageIndicator"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Showing 1 - 10 of 557 records" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTimesheetNext"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="Next ▶"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Content -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/timesheetScrollView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fillViewport="true"
@@ -96,19 +146,18 @@
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="72dp"
                     android:layout_height="72dp"
-                    android:background="@drawable/circular_background"
                     android:contentDescription="No data"
                     android:padding="18dp"
-                    android:src="@drawable/ic_eye"
+                    android:src="@drawable/ic_dcr"
                     app:shapeAppearanceOverlay="@style/CircularImageView"
-                    app:tint="@color/text_tertiary" />
+                    app:tint="@color/white" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="No timesheet records found"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/surface_white"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>

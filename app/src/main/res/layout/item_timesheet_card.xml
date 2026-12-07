@@ -273,7 +273,7 @@
                     android:layout_marginTop="2dp"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
-                    tools:text="Kanika Gupta" />
+                    tools:text="Xyz" />
             </LinearLayout>
 
         </LinearLayout>

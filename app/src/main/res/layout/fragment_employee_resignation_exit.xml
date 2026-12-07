@@ -12,8 +12,11 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Search and Filter Bar -->
+        <!-- ============================================================= -->
+        <!-- COMPACT RESPONSIVE ADVANCED FILTER BAR                        -->
+        <!-- ============================================================= -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardFilterContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardBackgroundColor="#FFFFFF"
@@ -25,97 +28,223 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingStart="8dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="6dp">
 
-                <!-- Search Input -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/layoutSearch"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:boxCornerRadiusBottomEnd="8dp"
-                    app:boxCornerRadiusBottomStart="8dp"
-                    app:boxCornerRadiusTopEnd="8dp"
-                    app:boxCornerRadiusTopStart="8dp"
-                    app:boxStrokeColor="#5B5BFF"
-                    app:hintEnabled="false"
-                    app:startIconDrawable="@android:drawable/ic_search_category_default"
-                    app:startIconTint="#9CA3AF">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etSearch"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Search by name, ID, designation..."
-                        android:imeOptions="actionDone"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:textColor="#1F2937"
-                        android:textColorHint="#9CA3AF"
-                        android:textSize="13sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- Filter Spinners / Dropdowns -->
+                <!-- ROW 1: Employee Name | All Departments | All Statuses -->
                 <LinearLayout
-                    android:id="@+id/layoutFilterRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
                     android:orientation="horizontal"
-                    android:visibility="visible"
-                    android:weightSum="2">
+                    android:weightSum="3">
 
+                    <!-- 1. Employee Name -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        app:boxCornerRadiusBottomEnd="6dp"
+                        app:boxCornerRadiusBottomStart="6dp"
+                        app:boxCornerRadiusTopEnd="6dp"
+                        app:boxCornerRadiusTopStart="6dp"
+                        app:boxStrokeColor="#2196F3"
+                        app:boxStrokeWidth="1dp"
+                        app:hintEnabled="false">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etFilterEmpName"
+                            android:layout_width="match_parent"
+                            android:layout_height="36dp"
+                            android:hint="Employee name"
+                            android:imeOptions="actionSearch"
+                            android:inputType="textPersonName"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="6dp"
+                            android:paddingBottom="4dp"
+                            android:textColor="#1F2937"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="11sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- 2. All Departments Dropdown -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilDepartmentFilter"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp"
                         android:layout_weight="1"
-                        app:boxCornerRadiusBottomEnd="8dp"
-                        app:boxCornerRadiusBottomStart="8dp"
-                        app:boxCornerRadiusTopEnd="8dp"
-                        app:boxCornerRadiusTopStart="8dp"
-                        app:boxStrokeColor="#5B5BFF"
+                        app:boxCornerRadiusBottomEnd="6dp"
+                        app:boxCornerRadiusBottomStart="6dp"
+                        app:boxCornerRadiusTopEnd="6dp"
+                        app:boxCornerRadiusTopStart="6dp"
+                        app:boxStrokeColor="#2196F3"
+                        app:boxStrokeWidth="1dp"
                         app:hintEnabled="false">
 
                         <AutoCompleteTextView
                             android:id="@+id/actvDepartmentFilter"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Department"
+                            android:layout_height="36dp"
+                            android:hint="All departments"
                             android:inputType="none"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp"
+                            android:paddingStart="6dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="20dp"
+                            android:paddingBottom="4dp"
                             android:textColor="#1F2937"
-                            android:textSize="12sp" />
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="11sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- 3. All Statuses Dropdown -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilStatusFilter"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
+                        android:layout_marginStart="3dp"
                         android:layout_weight="1"
-                        app:boxCornerRadiusBottomEnd="8dp"
-                        app:boxCornerRadiusBottomStart="8dp"
-                        app:boxCornerRadiusTopEnd="8dp"
-                        app:boxCornerRadiusTopStart="8dp"
-                        app:boxStrokeColor="#5B5BFF"
+                        app:boxCornerRadiusBottomEnd="6dp"
+                        app:boxCornerRadiusBottomStart="6dp"
+                        app:boxCornerRadiusTopEnd="6dp"
+                        app:boxCornerRadiusTopStart="6dp"
+                        app:boxStrokeColor="#2196F3"
+                        app:boxStrokeWidth="1dp"
                         app:hintEnabled="false">
 
                         <AutoCompleteTextView
                             android:id="@+id/actvStatusFilter"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Status"
+                            android:layout_height="36dp"
+                            android:hint="All statuses"
                             android:inputType="none"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp"
+                            android:paddingStart="6dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="20dp"
+                            android:paddingBottom="4dp"
                             android:textColor="#1F2937"
-                            android:textSize="12sp" />
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="11sp" />
                     </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <!-- ROW 2: Employee ID | Designation | [Search] [Clear] Buttons -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- 4. Employee ID -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        app:boxCornerRadiusBottomEnd="6dp"
+                        app:boxCornerRadiusBottomStart="6dp"
+                        app:boxCornerRadiusTopEnd="6dp"
+                        app:boxCornerRadiusTopStart="6dp"
+                        app:boxStrokeColor="#2196F3"
+                        app:boxStrokeWidth="1dp"
+                        app:hintEnabled="false">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etFilterEmpId"
+                            android:layout_width="match_parent"
+                            android:layout_height="36dp"
+                            android:hint="Employee ID"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="6dp"
+                            android:paddingBottom="4dp"
+                            android:textColor="#1F2937"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="11sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- 5. Designation -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        app:boxCornerRadiusBottomEnd="6dp"
+                        app:boxCornerRadiusBottomStart="6dp"
+                        app:boxCornerRadiusTopEnd="6dp"
+                        app:boxCornerRadiusTopStart="6dp"
+                        app:boxStrokeColor="#2196F3"
+                        app:boxStrokeWidth="1dp"
+                        app:hintEnabled="false">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etFilterDesignation"
+                            android:layout_width="match_parent"
+                            android:layout_height="36dp"
+                            android:hint="Designation"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="6dp"
+                            android:paddingBottom="4dp"
+                            android:textColor="#1F2937"
+                            android:textColorHint="#9CA3AF"
+                            android:textSize="11sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- 6. Search Button (Blue icon) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnApplyFilter"
+                        android:layout_width="40dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="3dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        app:backgroundTint="#2196F3"
+                        app:cornerRadius="6dp"
+                        app:icon="@android:drawable/ic_menu_search"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconSize="18dp"
+                        app:iconTint="#FFFFFF" />
+
+                    <!-- 7. Clear Button (Blue X icon) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnClearFilter"
+                        android:layout_width="40dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="2dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        app:backgroundTint="#2196F3"
+                        app:cornerRadius="6dp"
+                        app:icon="@android:drawable/ic_menu_close_clear_cancel"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconSize="18dp"
+                        app:iconTint="#FFFFFF" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -127,7 +256,7 @@
             android:layout_width="match_parent"
             android:layout_height="4dp"
             android:indeterminate="true"
-            android:indeterminateTint="#5B5BFF"
+            android:indeterminateTint="#2196F3"
             android:visibility="gone" />
 
         <!-- Main Content Area: SwipeRefreshLayout -->

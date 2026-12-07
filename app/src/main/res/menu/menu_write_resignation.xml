@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_write_resignation"
+        android:icon="@mipmap/ic_emp_exit"
+        android:title="Write a Resignation"
+        app:showAsAction="always" />
+</menu>

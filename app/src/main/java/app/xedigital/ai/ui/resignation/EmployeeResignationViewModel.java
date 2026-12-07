@@ -30,9 +30,9 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> isSubmitting = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> isRevoking = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> isEmptyState = new MutableLiveData<>(false);
-    private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
-    private final MutableLiveData<SubmitEvent> submitEvent = new MutableLiveData<>();
-    private final MutableLiveData<RevokeEvent> revokeEvent = new MutableLiveData<>();
+    private final MutableLiveData<String> errorMessage = new MutableLiveData<>(null);
+    private final MutableLiveData<SubmitEvent> submitEvent = new MutableLiveData<>(null);
+    private final MutableLiveData<RevokeEvent> revokeEvent = new MutableLiveData<>(null);
 
     public EmployeeResignationViewModel(@NonNull Application application) {
         super(application);
@@ -75,6 +75,24 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
         return revokeEvent;
     }
 
+    // =========================================================================
+    // Single-Event Clearing Methods (Prevents Duplicate Dialogs on Rotation)
+    // =========================================================================
+    public void clearErrorMessage() {
+        errorMessage.setValue(null);
+    }
+
+    public void clearSubmitEvent() {
+        submitEvent.setValue(null);
+    }
+
+    public void clearRevokeEvent() {
+        revokeEvent.setValue(null);
+    }
+
+    // =========================================================================
+    // Business Operations
+    // =========================================================================
     public void loadResignationData() {
         loadResignationData(false);
     }
@@ -133,6 +151,8 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
 
     public void submitResignation(@NonNull ResignationRequest request) {
         isSubmitting.setValue(true);
+        errorMessage.setValue(null);
+
         repository.submitResignation(request, new ResignationRepository.SubmitResignationCallback() {
             @Override
             public void onSuccess(@NonNull ResignationRequestResponse response) {
@@ -158,6 +178,7 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
         }
 
         isRevoking.setValue(true);
+        errorMessage.setValue(null);
 
         String currentStatus = item.getStatus() != null ? item.getStatus().trim().toLowerCase() : "";
         boolean isApproved = "approved".equalsIgnoreCase(currentStatus);
@@ -191,6 +212,9 @@ public class EmployeeResignationViewModel extends AndroidViewModel {
         }
     }
 
+    // =========================================================================
+    // Event Data Carriers
+    // =========================================================================
     public static class SubmitEvent {
         public final boolean isSuccess;
         public final String message;
