@@ -154,7 +154,7 @@ public class DebitLeaveRequest {
         return fUsedDays;
     }
 
-    public void setFUsedDays(int fUsedDays) {
+    public void setFUsedDays(double fUsedDays) {
         this.fUsedDays = fUsedDays;
     }
 
@@ -258,7 +258,7 @@ public class DebitLeaveRequest {
         return tDays;
     }
 
-    public void setTDays(int tDays) {
+    public void setTDays(double tDays) {
         this.tDays = tDays;
     }
 

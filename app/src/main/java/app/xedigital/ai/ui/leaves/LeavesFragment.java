@@ -304,8 +304,10 @@ public class LeavesFragment extends Fragment {
                 }
 
                 if (employee.getReportingManager() != null) {
-                    reportingManagerName = employee.getReportingManager().getFirstname();
-                    reportingManagerLastname = employee.getReportingManager().getLastname();
+                    String rmFirst = employee.getReportingManager().getFirstname() != null ? employee.getReportingManager().getFirstname() : "";
+                    reportingManagerLastname = employee.getReportingManager().getLastname() != null ? employee.getReportingManager().getLastname() : "";
+                    // Combine first and last name to match backend expectation
+                    reportingManagerName = (rmFirst + " " + reportingManagerLastname).trim();
                     reportingManagerEmail = employee.getReportingManager().getEmail();
                 } else {
                     reportingManagerName = "N/A";
@@ -1378,6 +1380,22 @@ public class LeavesFragment extends Fragment {
     // ══════════════════════════════════════════════════════════════════════
     // ✅ APPLY LEAVE — Payload Updated as per Backend Spec
     // ══════════════════════════════════════════════════════════════════════
+    // ══════════════════════════════════════════════════════════════════════
+    // ✅ HELPER: MAP UI LEAVE CATEGORY TO BACKEND ENUM VALUE
+    // ══════════════════════════════════════════════════════════════════════
+    private String mapSelectTypeToBackend(String uiCategory) {
+        if (uiCategory == null) return null;
+        switch (uiCategory.trim()) {
+            case FULL_DAY:
+                return "fullday";
+            case FIRST_HALF_DAY:
+                return "firsthalf";
+            case SECOND_HALF_DAY:
+                return "secondhalf";
+            default:
+                return uiCategory.toLowerCase(Locale.getDefault()).replace(" ", "");
+        }
+    }
 
     private void applyLeave(String fromDate, String toDate, String leaveCategoryFrom, String leaveCategoryTo, String leavingStation, String leaveStationAdd, String contactNumber, String reason, String leavePlanned) {
 
@@ -1425,16 +1443,17 @@ public class LeavesFragment extends Fragment {
                 String slot = spinnerTimeSlot.getText().toString().toLowerCase(Locale.getDefault());
                 applyLeaveRequest.setShortLeaveTimingSlot(slot);
             } else {
-                applyLeaveRequest.setShortLeaveTimingSlot(null);
+                applyLeaveRequest.setShortLeaveTimingSlot("");
             }
 
             Log.d(TAG, "Short Leave Payload — Start: " + convertTo24HourFormat(rawStart) + " | End: " + convertTo24HourFormat(rawEnd));
         } else {
-            applyLeaveRequest.setSelectTypeFrom(leaveCategoryFrom);
-            applyLeaveRequest.setSelectTypeTo(leaveCategoryTo);
+            // ✅ Map UI strings ("Full Day", "First Half Day", "Second Half Day") to backend enums ("fullday", "firsthalf", "secondhalf")
+            applyLeaveRequest.setSelectTypeFrom(mapSelectTypeToBackend(leaveCategoryFrom));
+            applyLeaveRequest.setSelectTypeTo(mapSelectTypeToBackend(leaveCategoryTo));
             applyLeaveRequest.setShortLeaveStartTime("");
             applyLeaveRequest.setShortLeaveEndTime("");
-            applyLeaveRequest.setShortLeaveTimingSlot(null);
+            applyLeaveRequest.setShortLeaveTimingSlot(""); // ✅ Web sends empty string instead of null
         }
 
         if (crossFunctionalManagerName == null || crossFunctionalManagerName.isEmpty() || crossFunctionalManagerEmail == null || crossFunctionalManagerEmail.isEmpty()) {
@@ -1562,20 +1581,24 @@ public class LeavesFragment extends Fragment {
                 String slot = spinnerTimeSlot.getText().toString().toLowerCase(Locale.getDefault());
                 debitLeaveRequest.setShortLeaveTimingSlot(slot);
             } else {
-                debitLeaveRequest.setShortLeaveTimingSlot(null);
+                debitLeaveRequest.setShortLeaveTimingSlot("");
             }
 
-            debitLeaveRequest.setTDays(1);
-            debitLeaveRequest.setFUsedDays(1);
+            debitLeaveRequest.setTDays(1.0);
+            debitLeaveRequest.setFUsedDays(1.0);
         } else {
-            debitLeaveRequest.setSelectTypeFrom(leaveCategoryFrom);
-            debitLeaveRequest.setSelectTypeTo(leaveCategoryTo);
+            // ✅ Map UI strings to backend enums
+            debitLeaveRequest.setSelectTypeFrom(mapSelectTypeToBackend(leaveCategoryFrom));
+            debitLeaveRequest.setSelectTypeTo(mapSelectTypeToBackend(leaveCategoryTo));
             debitLeaveRequest.setShortLeaveStartTime("");
             debitLeaveRequest.setShortLeaveEndTime("");
-            debitLeaveRequest.setShortLeaveTimingSlot(null);
+            debitLeaveRequest.setShortLeaveTimingSlot(""); // ✅ Web sends empty string instead of null
 
-            debitLeaveRequest.setTDays((int) totalDays);
-            debitLeaveRequest.setFUsedDays((int) finalUsedDays);
+            long calculatedTDays = calculateTotalDays(fromDate, toDate);
+            double calculatedFUsedDays = computeFinalUsedDays(calculatedTDays, leaveCategoryFrom, leaveCategoryTo);
+
+            debitLeaveRequest.setTDays(calculatedTDays);
+            debitLeaveRequest.setFUsedDays(calculatedFUsedDays);
         }
 
         Log.d(TAG, "📤 Debit Leave Payload:\n" + gson.toJson(debitLeaveRequest));

@@ -59,18 +59,18 @@
             android:id="@+id/nav_employee_attendance"
             android:title="Employee Attendance"
             android:visible="false" />
-        <item
-            android:id="@+id/nav_employee_leaves"
-            android:title="Employee Leaves"
-            android:visible="false" />
-        <item
-            android:id="@+id/nav_timesheet"
-            android:title="TimeSheet Management"
-            android:visible="false" />
-        <item
-            android:id="@+id/nav_shifts"
-            android:title="Shifts"
-            android:visible="false" />
+        <!--        <item-->
+        <!--            android:id="@+id/nav_employee_leaves"-->
+        <!--            android:title="Employee Leaves"-->
+        <!--            android:visible="false" />-->
+        <!--        <item-->
+        <!--            android:id="@+id/nav_timesheet"-->
+        <!--            android:title="TimeSheet Management"-->
+        <!--            android:visible="false" />-->
+        <!--        <item-->
+        <!--            android:id="@+id/nav_shifts"-->
+        <!--            android:title="Shifts"-->
+        <!--            android:visible="false" />-->
 
         <!-- 3.2 Talent Acquisition -->
         <item

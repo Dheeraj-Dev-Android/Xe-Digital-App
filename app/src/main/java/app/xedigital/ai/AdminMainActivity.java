@@ -66,15 +66,15 @@ public class AdminMainActivity extends SecureBaseActivity {
         });
         put(R.id.nav_workforce_menu, new int[]{
                 R.id.nav_employee_attendance,
-                R.id.nav_employee_leaves,
-                R.id.nav_timesheet,
-                R.id.nav_shifts,
-                R.id.nav_departments,
-                R.id.nav_business_unit,
-                R.id.nav_holidays,
-                R.id.nav_leave_types,
-                R.id.nav_policy,
-                R.id.nav_claim_management_wf
+//                R.id.nav_employee_leaves,
+//                R.id.nav_timesheet,
+//                R.id.nav_shifts,
+//                R.id.nav_departments,
+//                R.id.nav_business_unit,
+//                R.id.nav_holidays,
+//                R.id.nav_leave_types,
+//                R.id.nav_policy,
+//                R.id.nav_claim_management_wf
         });
         put(R.id.nav_talent_menu, new int[]{
                 R.id.nav_job_posting,
@@ -155,8 +155,8 @@ public class AdminMainActivity extends SecureBaseActivity {
                 R.id.nav_partners,
                 R.id.nav_allUsers,
                 R.id.nav_employee_attendance,
-                R.id.nav_employee_leaves,
-                R.id.nav_timesheet,
+//                R.id.nav_employee_leaves,
+//                R.id.nav_timesheet,
                 R.id.nav_shifts,
                 R.id.nav_departments,
                 R.id.nav_business_unit,
